@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>JY Swing Room</title>
+<meta name="claude:search" content="A golf coaching portal where students upload swing videos and a coach reviews them. The coach scrubs frame by frame, draws plane lines, angles and circles on the swing, asks AI for a first look, then edits and saves timestamped notes the student can read. Dark film-room look with turf green and flag red, like a video analysis app or coaching locker.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* VOICE: a coach's lesson tee: short, plain, encouraging
+   IDEA: the launch-monitor bay; a dark hitting bay with the swing on the big screen and the coach's clipboard beside it
+   PICTURE: the swing video itself, large, with drawings over it
+   COLOUR and TYPE: bay charcoal-green, turf green for "keep it", flag red for "work on", range-ball white; Archivo condensed + Inter
+   LAYOUT: top bar, left tool rail, video stage, right notes panel; dashboard and student pages in one calm column */
+:root{color-scheme:dark;--bg:#0c1511;--p1:#121f19;--p2:#182a21;--p3:#21372c;--line:#2b4236;--ink:#eef3ef;--mut:#93a89c;--turf:#3fc46f;--turf2:#1f7a43;--flag:#ef5a43;--sky:#7cc4f0;--h:"Archivo","Arial Narrow",sans-serif;--b:"Inter",system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--b);overflow-x:clip}
+h1,h2,h3{font-family:var(--h);font-stretch:75%;font-weight:800;margin:0;line-height:1.05;text-wrap:balance}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.btn{background:var(--p3);border:1px solid var(--line);border-radius:8px;padding:8px 14px;min-height:40px;font-weight:600;font-size:14px;display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.btn:hover{border-color:var(--mut)}
+.btn.go{background:var(--turf);border-color:var(--turf);color:#062312}
+.btn.warn{background:transparent;border-color:#5a2c26;color:#ffb3a6}
+.btn:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:2px solid var(--sky);outline-offset:2px}
+input,select,textarea{background:var(--p1);border:1px solid var(--line);border-radius:8px;padding:9px 11px;font-size:16px;width:100%}
+label{display:grid;gap:5px;font-size:13px;color:var(--mut);font-weight:600}
+.tag{font:800 11px var(--h);font-stretch:90%;letter-spacing:.06em;text-transform:uppercase;padding:2px 7px;border-radius:4px;white-space:nowrap}
+.tag.work{background:rgba(239,90,67,.16);color:#ff9a87}.tag.keep{background:rgba(63,196,111,.16);color:#7fe0a2}.tag.ai{background:rgba(124,196,240,.16);color:var(--sky)}
+.demo{font-size:12px;color:var(--mut)}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--p1);border-bottom:1px solid var(--line);flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:10px;margin-right:6px;font:800 20px var(--h);font-stretch:70%;letter-spacing:.02em;text-transform:uppercase;text-decoration:none;color:var(--ink)}
+.logo i{width:34px;height:34px;border-radius:50%;background:var(--turf);color:#062312;display:grid;place-items:center;font:800 14px var(--h);font-style:normal}
+.top select{width:auto;min-height:40px;padding:6px 10px}
+.seg{display:inline-flex;background:var(--p2);border:1px solid var(--line);border-radius:8px;padding:3px}
+.seg button{background:none;border:0;border-radius:6px;padding:6px 12px;font-weight:600;font-size:14px;color:var(--mut)}
+.seg button[aria-pressed=true]{background:var(--turf2);color:#fff}
+.spacer{flex:1}
+</style>
+<header class="top" id="top">
+  <a class="logo" href="#reviews" id="logo"><i>JY</i><span>Swing Room</span></a>
+  <span class="demo" id="demoBadge">Demo with sample students</span>
+</header>
+
+<!-- ======================= REVIEWS DASHBOARD ======================= -->
+<style>
+.dash{max-width:860px;margin:0 auto;padding:28px 18px 60px;display:grid;gap:20px}
+.dhead{display:flex;gap:16px;align-items:center}
+.dhead .ball{width:64px;height:64px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#d8e2dc 60%,#9fb1a6);box-shadow:inset -4px -6px 10px rgba(0,0,0,.18);flex:none;display:grid;place-items:center;font:800 18px var(--h);color:#123}
+.dhead small{display:block;font:700 12px var(--h);letter-spacing:.12em;text-transform:uppercase;color:var(--turf)}
+.dhead h1{font-size:clamp(32px,6vw,46px);text-transform:uppercase}
+.pills{display:flex;gap:8px;flex-wrap:wrap}
+.pills button{background:none;border:1px solid var(--line);border-radius:999px;padding:9px 16px;min-height:42px;font:700 14px var(--h);letter-spacing:.06em;text-transform:uppercase;color:var(--ink)}
+.pills button[aria-selected=true]{background:var(--turf);border-color:var(--turf);color:#062312}
+.wide{width:100%;justify-content:center;min-height:48px;background:transparent}
+.card{background:#eef3ef;color:#13201a;border-radius:12px;overflow:hidden}
+.card .ch{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:12px 16px;background:var(--p2);color:var(--ink);border-bottom:3px solid var(--turf)}
+.card .ch b{font:800 17px var(--h);text-transform:uppercase;letter-spacing:.03em}
+.card .ch span{color:var(--sky);font-size:14px}
+.cb{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.cb>div{padding:14px 16px;display:grid;gap:6px;align-content:start}
+.cb>div+div{border-left:1px solid #cfd9d2}
+.cb small{font:700 11px var(--h);letter-spacing:.1em;text-transform:uppercase;color:#4d6457}
+.score{font:800 34px var(--h);line-height:1}.score em{font-style:normal;font-size:16px;color:#4d6457}
+.cb p{margin:0;font-size:14px}
+.cact{display:flex;gap:8px;flex-wrap:wrap;padding:0 16px 14px}
+.cact .btn{background:#fff;border-color:#c6d2ca;color:#13201a}.cact .btn.go{background:var(--turf2);border-color:var(--turf2);color:#fff}
+.who{font:800 18px var(--h);text-transform:uppercase;letter-spacing:.03em;margin:6px 0 -10px}
+.empty{padding:28px;border:1px dashed var(--line);border-radius:12px;color:var(--mut);text-align:center}
+.slist{display:grid;gap:10px}
+.srow{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--p1);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.srow b{font-size:16px}.srow span{color:var(--mut);font-size:13px}
+.addf{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:10px;align-items:end;background:var(--p1);border:1px solid var(--line);border-radius:10px;padding:14px}
+@media (max-width:640px){.cb{grid-template-columns:1fr}.cb>div+div{border-left:0;border-top:1px solid #cfd9d2}.srow,.addf{grid-template-columns:1fr}}
+</style>
+<main class="dash hide" id="vReviews" aria-labelledby="rt">
+  <div class="dhead"><div class="ball" aria-hidden="true">JY</div><div><small>Coach Jordan</small><h1 id="rt">Swing reviews</h1></div></div>
+  <div class="pills" role="tablist" id="rtabs">
+    <button role="tab" data-t="needs" aria-selected="true">Needs my review (<span id="nNeeds">0</span>)</button>
+    <button role="tab" data-t="students" aria-selected="false">Students (<span id="nStud">0</span>)</button>
+    <button role="tab" data-t="sessions" aria-selected="false">All swings</button>
+  </div>
+  <button class="btn wide" id="openRoom">Open the Swing Room</button>
+  <div id="rbody" class="slist"></div>
+</main>
+
+<!-- ======================= SWING ROOM ======================= -->
+<style>
+.room{display:grid;grid-template-columns:52px minmax(0,1fr) 340px;height:calc(100svh - 57px);min-height:560px}
+.rail{background:var(--p1);border-right:1px solid var(--line);display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 0;overflow-y:auto}
+.rail button{width:40px;height:40px;border-radius:8px;background:none;border:0;color:var(--mut);display:grid;place-items:center;flex:none}
+.rail button svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.rail button[aria-pressed=true]{background:var(--turf2);color:#fff}
+.rail hr{width:26px;border:0;border-top:1px solid var(--line);margin:4px 0}
+.mid{display:grid;grid-template-rows:auto minmax(0,1fr) auto;min-width:0}
+.tbar{display:flex;align-items:center;gap:10px;padding:7px 12px;border-bottom:1px solid var(--line);flex-wrap:wrap;font-size:13px;color:var(--mut)}
+.sw{width:26px;height:26px;border-radius:50%;border:2px solid transparent;padding:0}
+.sw[aria-pressed=true]{border-color:#fff;box-shadow:0 0 0 2px var(--bg) inset}
+.wd{width:30px;height:30px;border-radius:6px;background:none;border:1px solid transparent;display:grid;place-items:center;padding:0}
+.wd i{background:var(--ink);border-radius:50%;display:block}
+.wd[aria-pressed=true]{border-color:var(--mut);background:var(--p2)}
+.ico{background:none;border:0;color:var(--mut);width:32px;height:32px;border-radius:6px;display:grid;place-items:center}
+.ico:hover{color:var(--ink);background:var(--p2)}
+.ico svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tog{display:inline-flex;align-items:center;gap:7px;cursor:pointer;color:var(--ink)}
+.tog input{appearance:none;width:34px;height:20px;border-radius:999px;background:var(--p3);border:0;padding:0;position:relative;transition:background .2s}
+.tog input::after{content:"";position:absolute;left:3px;top:3px;width:14px;height:14px;border-radius:50%;background:#fff;transition:transform .2s}
+.tog input:checked{background:var(--turf2)}.tog input:checked::after{transform:translateX(14px)}
+.stage{position:relative;overflow:hidden;background:#050907;display:grid;grid-template-columns:minmax(0,1fr);place-items:center}
+.stage.cmp{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px}
+.vwrap{position:relative;width:100%;height:100%;overflow:hidden;transform-origin:50% 50%}
+.vwrap video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#050907}
+.vwrap canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.vlabel{position:absolute;left:10px;top:8px;z-index:3;font:700 12px var(--h);letter-spacing:.08em;text-transform:uppercase;background:rgba(0,0,0,.55);padding:3px 8px;border-radius:4px}
+.novideo{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:var(--mut);padding:30px;z-index:2}
+.pnote{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);z-index:4;max-width:min(640px,90%);background:rgba(12,21,17,.92);border:1px solid var(--line);border-radius:10px;padding:10px 14px;display:flex;gap:10px;align-items:flex-start;font-size:15px}
+.ctrl{display:flex;align-items:center;gap:8px;padding:8px 12px;border-top:1px solid var(--line);background:var(--p1);flex-wrap:wrap}
+.play{width:44px;height:44px;border-radius:50%;background:var(--turf);border:0;color:#062312;display:grid;place-items:center}
+.play svg{width:18px;height:18px;fill:currentColor}
+.time{font:600 14px var(--b);font-variant-numeric:tabular-nums;white-space:nowrap;min-width:110px}
+.scrub{flex:1 1 200px;position:relative;height:28px}
+.scrub input{position:absolute;inset:0;padding:0;background:none;border:0;accent-color:var(--turf)}
+.cps{position:absolute;left:0;right:0;top:-2px;height:0}
+.cps b{position:absolute;width:2px;height:8px;background:var(--sky);transform:translateX(-1px)}
+.spd button{padding:4px 8px;font-size:13px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;padding:6px 12px;background:var(--p1);border-top:1px solid var(--line);align-items:center;font-size:13px;color:var(--mut)}
+.chips button{background:var(--p2);border:1px solid var(--line);border-radius:999px;padding:4px 11px;font-size:13px;font-weight:600}
+.chips button.set{border-color:var(--sky);color:var(--sky)}
+.side{background:var(--p1);border-left:1px solid var(--line);display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;min-height:0}
+.shead{padding:14px 16px 10px;border-bottom:1px solid var(--line);display:grid;gap:8px}
+.shead h2{font-size:24px}
+.shead p{margin:0;font-size:13px;color:var(--mut)}
+.self{background:var(--p2);border-radius:8px;padding:8px 10px;font-size:13px}
+.self b{color:var(--turf)}
+.ai{display:flex;gap:8px;align-items:center}
+.ai .btn{flex:1;justify-content:center;background:linear-gradient(90deg,#1d4f6e,#1f7a43);border:0;color:#fff}
+.notes{overflow-y:auto;padding:6px 10px}
+.note{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;padding:10px 6px;border-bottom:1px solid var(--line);cursor:pointer;border-radius:6px}
+.note:hover,.note.on{background:var(--p2)}
+.note .t{background:#050907;border-radius:6px;padding:3px 7px;font:700 13px var(--b);font-variant-numeric:tabular-nums;align-self:start}
+.note p{margin:3px 0 0;font-size:14px;white-space:pre-line}
+.note .x{display:flex;flex-direction:column;gap:2px}
+.note.draft{border-left:3px solid var(--sky)}
+.nact{display:flex;gap:6px;margin-top:6px}
+.nact button{font-size:12px;padding:3px 9px;border-radius:6px;border:1px solid var(--line);background:var(--p3)}
+.add{padding:12px 14px;border-top:1px solid var(--line);display:grid;gap:8px}
+.add .row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.add h3{font:700 15px var(--b)}
+.tw button{padding:5px 12px;font-size:13px}
+.tw button[data-k=work][aria-pressed=true]{background:#8e2f22}
+.add textarea{min-height:70px;resize:vertical;font-size:15px}
+.add small{color:var(--mut);font-size:12px}
+.foot{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px 14px;border-top:1px solid var(--line)}
+.foot .btn{justify-content:center}
+.coachr{display:flex;align-items:center;gap:6px;font-size:13px}
+.coachr button{width:30px;height:30px;border-radius:6px;border:1px solid var(--line);background:var(--p2);padding:0;font-weight:700}
+.coachr button[aria-pressed=true]{background:var(--turf);color:#062312}
+.room.present{grid-template-columns:minmax(0,1fr)}
+.room.present .rail,.room.present .side,.room.present .tbar,.room.present .chips{display:none}
+@media (max-width:980px){.room{grid-template-columns:48px minmax(0,1fr);height:auto}.side{grid-column:1/-1;border-left:0;border-top:1px solid var(--line)}.stage{height:56svh}.mid{grid-template-rows:auto auto auto auto}}
+@media (max-width:600px){.room{grid-template-columns:minmax(0,1fr)}.rail{flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line);padding:4px}.rail hr{display:none}.stage{height:46svh}}
+</style>
+<div class="room hide" id="vRoom">
+  <nav class="rail" id="rail" aria-label="Drawing tools"></nav>
+  <section class="mid" aria-label="Swing video">
+    <div class="tbar" id="tbar">
+      <span>Colour</span><span id="swatches" style="display:flex;gap:6px"></span>
+      <span>Line</span><span id="widths" style="display:flex;gap:2px"></span>
+      <button class="ico" id="undo" title="Undo (Ctrl Z)" aria-label="Undo"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
+      <button class="ico" id="redo" title="Redo (Ctrl Shift Z)" aria-label="Redo"><svg viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
+      <button class="ico" id="clr" title="Clear drawings (X)" aria-label="Clear drawings"><svg viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg></button>
+      <span class="spacer"></span>
+      <label class="tog"><input type="checkbox" id="clearPlay" checked> Clear on play</label>
+      <label class="tog"><input type="checkbox" id="showNote" checked> Show note when presenting</label>
+    </div>
+    <div class="stage" id="stage">
+      <div class="vwrap" id="w1"><span class="vlabel hide" id="l1"></span><video id="v1" playsinline muted preload="auto"></video><canvas id="cv"></canvas><div class="novideo hide" id="nv"></div></div>
+      <div class="vwrap hide" id="w2"><span class="vlabel" id="l2"></span><video id="v2" playsinline muted preload="auto"></video></div>
+      <div class="pnote hide" id="pnote"></div>
+    </div>
+    <div>
+      <div class="chips" id="chips"><span>Positions</span></div>
+      <div class="ctrl">
+        <button class="ico" id="fb" title="Back one frame (←)" aria-label="Back one frame"><svg viewBox="0 0 24 24"><path d="M15 6 9 12l6 6"/></svg></button>
+        <button class="play" id="pp" aria-label="Play"><svg viewBox="0 0 24 24" id="ppi"><path d="M7 4v16l13-8z"/></svg></button>
+        <button class="ico" id="ff" title="Forward one frame (→)" aria-label="Forward one frame"><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
+        <span class="time" id="tm">0:00.00 / 0:00.00</span>
+        <div class="scrub"><div class="cps" id="cps"></div><input type="range" id="sc" min="0" max="1000" value="0" aria-label="Scrub"></div>
+        <div class="seg spd" id="spd"></div>
+        <button class="ico" id="zo" aria-label="Zoom out"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M8 11h6M20 20l-4-4"/></svg></button>
+        <span id="zl" style="font-size:13px;min-width:40px;text-align:center">100%</span>
+        <button class="ico" id="zi" aria-label="Zoom in"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M8 11h6M11 8v6M20 20l-4-4"/></svg></button>
+      </div>
+    </div>
+  </section>
+  <aside class="side" aria-label="Notes">
+    <div class="shead">
+      <h2 id="sTitle">Pick a swing</h2>
+      <p id="sMeta"></p>
+      <div class="self hide" id="self"></div>
+      <div class="coachr hide" id="coachr"><span>Your rating</span></div>
+      <div class="ai"><button class="btn" id="aiBtn">Analyze with AI</button></div>
+      <span class="demo" id="aiMsg"></span>
+    </div>
+    <div class="notes" id="notes"></div>
+    <div class="add">
+      <div class="row"><h3 id="addAt">Add note at 0:00.00</h3><div class="seg tw" id="tw"><button data-k="work" aria-pressed="true">Work on</button><button data-k="keep" aria-pressed="false">Keep it</button></div></div>
+      <textarea id="ntxt" placeholder="What you want them to see. Each extra line becomes a point under the note."></textarea>
+      <button class="btn go" id="saveN" style="justify-content:center">Save note <span style="opacity:.7">(Ctrl+Enter)</span></button>
+      <small>Saves with whatever you've drawn on the frame.</small>
+    </div>
+    <div class="foot"><button class="btn" id="mailN">Email notes to student</button><button class="btn" id="copyN">Copy notes</button></div>
+  </aside>
+</div>
+
+<!-- ======================= STUDENT PAGE ======================= -->
+<style>
+.stu{max-width:720px;margin:0 auto;padding:28px 18px 70px;display:grid;gap:22px}
+.stu h1{font-size:clamp(34px,7vw,52px);text-transform:uppercase}
+.stu .lead{color:var(--mut);margin:6px 0 0}
+.up{background:var(--p1);border:1px solid var(--line);border-radius:14px;padding:18px;display:grid;gap:14px}
+.drop{border:2px dashed var(--line);border-radius:12px;padding:28px 16px;text-align:center;display:grid;gap:6px;place-items:center;cursor:pointer;transition:border-color .2s,background .2s}
+.drop.over{border-color:var(--turf);background:rgba(63,196,111,.06)}
+.drop b{font:800 22px var(--h);text-transform:uppercase}
+.drop span{color:var(--mut);font-size:14px}
+.drop video{max-height:220px;border-radius:8px;width:auto;max-width:100%}
+.g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.rate{display:flex;gap:6px}
+.rate button{flex:1;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--p2);font:800 18px var(--h)}
+.rate button[aria-pressed=true]{background:var(--turf);color:#062312;border-color:var(--turf)}
+.bar{height:8px;border-radius:999px;background:var(--p3);overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--turf);transition:width .2s}
+.mine{display:grid;gap:12px}
+.mine article{background:var(--p1);border:1px solid var(--line);border-radius:12px;padding:14px 16px;display:grid;gap:8px}
+.mine header{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.mine header b{font:800 18px var(--h);text-transform:uppercase}
+.mine header span{color:var(--mut);font-size:13px}
+.mine ul{margin:0;padding:0;list-style:none;display:grid;gap:8px}
+.mine li{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:8px;align-items:start;font-size:14px}
+.mine li code{font:600 13px var(--b);background:#050907;padding:1px 6px;border-radius:4px}
+.who-pick{display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:13px;color:var(--mut)}
+@media (max-width:560px){.g2{grid-template-columns:1fr}}
+</style>
+<main class="stu hide" id="vStudent" aria-labelledby="st">
+  <div class="who-pick" id="whoPick"></div>
+  <div><h1 id="st">Send Jordan your swing</h1><p class="lead">Film it, drop it here, and tell him how it felt. You'll see his notes on this page.</p></div>
+  <form class="up" id="upf">
+    <div class="drop" id="drop" tabindex="0" role="button" aria-label="Choose a swing video">
+      <b>Drop your swing video</b><span>or tap to choose one. 15 seconds or less, under 200 MB.</span>
+      <input type="file" id="file" accept="video/*" class="hide">
+    </div>
+    <div class="g2">
+      <label>Club<select id="club"><option>Driver</option><option>3 wood</option><option>Hybrid</option><option>5 iron</option><option selected>7 iron</option><option>9 iron</option><option>Wedge</option><option>Putter</option></select></label>
+      <label>Camera angle<select id="angle"><option>Face-on</option><option>Down the line</option></select></label>
+    </div>
+    <label>How did it feel?<div class="rate" id="rate"></div></label>
+    <label>What were you working on, or what felt off?<textarea id="felt" rows="3" placeholder="Felt like I came over the top and the ball started left."></textarea></label>
+    <div class="bar hide" id="bar"><i id="bari"></i></div>
+    <button class="btn go" id="send" style="justify-content:center;min-height:48px">Send to Jordan</button>
+    <span class="demo" id="upMsg" role="status"></span>
+  </form>
+  <section class="mine" aria-labelledby="mt"><h2 id="mt" style="font-size:28px;text-transform:uppercase">Your swings</h2><div class="mine" id="mine"></div></section>
+</main>
+
+<!-- simple modal -->
+<style>
+.modal{position:fixed;inset:0;z-index:50;background:rgba(3,6,5,.7);display:grid;place-items:center;padding:16px}
+.mbox{background:var(--p1);border:1px solid var(--line);border-radius:14px;padding:20px;width:min(520px,100%);display:grid;gap:14px;max-height:90svh;overflow:auto}
+.mbox h2{font-size:28px}
+.mbox .row{display:flex;gap:8px;justify-content:flex-end}
+.keys{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 18px;font-size:13px}
+.keys div{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid var(--line);padding:4px 0}
+.keys kbd{background:#050907;border-radius:4px;padding:1px 6px;font:600 12px var(--b)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--turf);color:#062312;font-weight:700;padding:10px 18px;border-radius:999px;z-index:60}
+</style>
+<div class="modal hide" id="modal" role="dialog" aria-modal="true"><div class="mbox" id="mbox"></div></div>
+<div class="toast hide" id="toast" role="status"></div>
+
+<script>
+{
+/* ---------- boot + helpers ---------- */
+const BOOT = /*BOOT*/null/*END*/;           // Apps Script replaces this with {mode, key|token}
+const GAS = !!(BOOT && typeof google !== "undefined" && google.script && google.script.run);
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const uid = () => Math.random().toString(36).slice(2, 10);
+const fmt = t => { t = Math.max(0, t || 0); const m = Math.floor(t / 60), s = t - m * 60; return m + ":" + s.toFixed(2).padStart(5, "0"); };
+const today = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+const nice = d => { const [y, m, dd] = String(d).split("-").map(Number); return new Date(y, m - 1, dd).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", year: "numeric" }); };
+const toast = msg => { const t = $("toast"); t.textContent = msg; t.classList.remove("hide"); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.add("hide"), 2400); };
+const POS = ["Address", "Takeaway", "Top", "Impact", "Finish"];
+
+/* ---------- data layer: Apps Script or in-page demo ---------- */
+const run = (fn, ...a) => new Promise((ok, no) => google.script.run.withSuccessHandler(ok).withFailureHandler(no)[fn](...a));
+const DEMO_KEY = "jy-swingroom-demo-v1";
+function demoSeed() {
+  const st = [
+    { id: "s1", name: "Tommy Reyes", email: "tommy@example.com", token: "tommy" },
+    { id: "s2", name: "Ava Lindqvist", email: "ava@example.com", token: "ava" },
+    { id: "s3", name: "Marcus Hall", email: "marcus@example.com", token: "marcus" }];
+  const se = [
+    { id: "w1", studentId: "s1", title: "Range session", date: "2026-12-07", club: "7 iron", angle: "Face-on", video: "img/demo-swing.mp4", selfRating: 2.5, felt: "Felt rushed from the top and the ball started left. Working on a slower transition.", coachRating: null, checkpoints: { Address: 0.4, Top: 1.9, Impact: 2.15 }, status: "new" },
+    { id: "w2", studentId: "s2", title: "Driver before league", date: "2026-12-06", club: "Driver", angle: "Face-on", video: "img/demo-swing.mp4", selfRating: 4, felt: "Best contact all week. Want to know if my weight is getting through to the left side.", coachRating: null, checkpoints: {}, status: "new" },
+    { id: "w3", studentId: "s3", title: "Lesson follow-up", date: "2026-12-02", club: "Wedge", angle: "Face-on", video: "img/demo-swing.mp4", selfRating: 3, felt: "Trying the shorter backswing you showed me.", coachRating: 4, checkpoints: { Top: 1.7 }, status: "reviewed" }];
+  const no = [
+    { id: "n1", sessionId: "w3", t: 1.7, type: "keep", text: "Much shorter backswing, exactly what we talked about.\nHands stay in front of your chest.", drawing: [{ k: "line", c: "#3fc46f", w: 3, p: [[0.42, 0.85], [0.68, 0.18]] }], source: "coach", approved: true },
+    { id: "n2", sessionId: "w3", t: 2.2, type: "work", text: "Hold the finish for two seconds.\nYou're stepping off before the ball lands.", drawing: [], source: "coach", approved: true }];
+  return { students: st, sessions: se, notes: no };
+}
+let DB;
+try { DB = JSON.parse(localStorage.getItem(DEMO_KEY)) || demoSeed(); } catch (e) { DB = demoSeed(); }
+const persist = () => { try { const keep = { ...DB, sessions: DB.sessions.map(s => s.video && s.video.startsWith("blob:") ? { ...s, video: "" } : s) }; localStorage.setItem(DEMO_KEY, JSON.stringify(keep)); } catch (e) {} };
+
+const api = GAS ? {
+  load: () => run("apiLoad", BOOT.key),
+  saveSession: s => run("apiSaveSession", BOOT.key, s),
+  deleteSession: id => run("apiDeleteSession", BOOT.key, id),
+  saveNote: n => run("apiSaveNote", BOOT.key, n),
+  deleteNote: id => run("apiDeleteNote", BOOT.key, id),
+  addStudent: s => run("apiAddStudent", BOOT.key, s),
+  email: id => run("apiEmailNotes", BOOT.key, id),
+  videoSrc: async s => { if (!s.fileId) return ""; const tok = await run("apiVideoToken", BOOT.key); const r = await fetch("https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(s.fileId) + "?alt=media", { headers: { Authorization: "Bearer " + tok } }); if (!r.ok) throw new Error("Drive said " + r.status); return URL.createObjectURL(await r.blob()); },
+  analyze: (s, frames, meta) => run("apiAnalyze", BOOT.key, s.id, frames, meta),
+  studentLoad: () => run("apiStudentLoad", BOOT.token),
+  studentSubmit: (meta, file, onP) => gasUpload(file, onP).then(fileId => run("apiStudentSubmit", BOOT.token, { ...meta, fileId }))
+} : {
+  load: async () => DB,
+  saveSession: async s => { const i = DB.sessions.findIndex(x => x.id === s.id); i < 0 ? DB.sessions.unshift(s) : (DB.sessions[i] = s); persist(); return s; },
+  deleteSession: async id => { DB.sessions = DB.sessions.filter(s => s.id !== id); DB.notes = DB.notes.filter(n => n.sessionId !== id); persist(); },
+  saveNote: async n => { const i = DB.notes.findIndex(x => x.id === n.id); i < 0 ? DB.notes.push(n) : (DB.notes[i] = n); persist(); return n; },
+  deleteNote: async id => { DB.notes = DB.notes.filter(n => n.id !== id); persist(); },
+  addStudent: async s => { const st = { id: uid(), token: uid(), ...s }; DB.students.push(st); persist(); return st; },
+  email: async () => ({ demo: true }),
+  videoSrc: async s => s.video || "",
+  analyze: demoAnalyze,
+  studentLoad: async () => { const st = DB.students.find(x => x.token === CUR.token) || DB.students[0]; return { student: st, sessions: DB.sessions.filter(s => s.studentId === st.id), notes: DB.notes.filter(n => n.approved) }; },
+  studentSubmit: async (meta, file) => { const st = DB.students.find(x => x.token === CUR.token) || DB.students[0]; const s = { id: uid(), studentId: st.id, title: meta.club + " swing", date: today(), status: "new", coachRating: null, checkpoints: {}, video: URL.createObjectURL(file), ...meta }; DB.sessions.unshift(s); persist(); return s; }
+};
+
+// Apps Script upload: resumable straight to Drive; small files fall back to base64 through the server
+async function gasUpload(file, onP) {
+  try {
+    const url = await run("apiStartUpload", BOOT.token || BOOT.key, file.name, file.type || "video/mp4", file.size, location.origin);
+    return await new Promise((ok, no) => {
+      const x = new XMLHttpRequest(); x.open("PUT", url); x.upload.onprogress = e => e.lengthComputable && onP(e.loaded / e.total);
+      x.onload = () => x.status < 300 ? ok(JSON.parse(x.responseText).id) : no(new Error("Upload failed " + x.status)); x.onerror = () => no(new Error("network")); x.send(file);
+    });
+  } catch (e) {
+    if (file.size > 45e6) throw e;
+    const b64 = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(String(fr.result).split(",")[1]); fr.readAsDataURL(file); });
+    onP(.6); return run("apiUploadSmall", BOOT.token || BOOT.key, file.name, file.type || "video/mp4", b64);
+  }
+}
+
+/* ---------- AI: demo uses Claude through the artifact; Apps Script calls the API on the server ---------- */
+const AI_PROMPT = meta => `You are assisting golf coach Jordan Young (PGA). Below are frames from one student's swing video, in order, each labeled with its timestamp in seconds.
+Student said: rating ${meta.selfRating ?? "n/a"}/5. "${meta.felt || ""}". Club: ${meta.club}. Camera: ${meta.angle}.
+Write a first-look review the coach will edit before the student sees it. Only describe what is visible; if the frames can't show something, don't guess.
+Return ONLY JSON: {"summary":"one sentence","notes":[{"t":seconds,"type":"work"|"keep","text":"short note, extra lines become bullet points","lines":[[x1,y1,x2,y2]]}]}
+3 to 5 notes. "lines" is optional: straight guide lines (e.g. shaft plane, spine angle, head position) in 0-1 coordinates of the frame, x right, y down.`;
+async function demoAnalyze(s, frames, meta) {
+  if (typeof claude === "undefined") throw new Error("AI analysis is switched off in this demo. It runs in the live swing portal.");
+  const sample = await claude.use("sample");
+  if (!sample) throw new Error("AI isn't available in this view of the demo.");
+  const lim = await sample.limits();
+  if (!lim.images) throw new Error("This view can't send images to AI.");
+  const blobs = await Promise.all(frames.map(f => fetch(f.data).then(r => r.blob())));
+  const text = AI_PROMPT(meta) + "\nFrame timestamps: " + frames.map((f, i) => `#${i + 1} at ${f.t.toFixed(2)}s`).join(", ");
+  const out = await sample.json(text, { images: blobs, modelTier: "default" });
+  return saveAiNotes(s, out);
+}
+async function saveAiNotes(s, out) {
+  const res = [];
+  for (const n of (out && out.notes) || []) {
+    const drawing = (n.lines || []).filter(l => l.length === 4 && l.every(Number.isFinite)).map(l => ({ k: "line", c: "#7cc4f0", w: 3, p: [[l[0], l[1]], [l[2], l[3]]] }));
+    res.push(await api.saveNote({ id: uid(), sessionId: s.id, t: +n.t || 0, type: n.type === "keep" ? "keep" : "work", text: String(n.text || ""), drawing, source: "ai", approved: false }));
+  }
+  return { summary: out && out.summary, notes: res };
+}
+
+/* ---------- routing ---------- */
+const CUR = { view: "reviews", tab: "needs", sid: null, token: "tommy" };
+function route() {
+  const h = location.hash.slice(1);
+  if (BOOT && BOOT.mode === "student") CUR.view = "student";
+  else CUR.view = ["room", "student"].includes(h) ? h : "reviews";
+  $("vReviews").classList.toggle("hide", CUR.view !== "reviews");
+  $("vRoom").classList.toggle("hide", CUR.view !== "room");
+  $("vStudent").classList.toggle("hide", CUR.view !== "student");
+  if (CUR.view === "reviews") { renderTopReviews(); renderReviews(); }
+  if (CUR.view === "room") renderRoom();
+  if (CUR.view === "student") renderStudent();
+}
+addEventListener("hashchange", route);
+
+/* ---------- reviews dashboard ---------- */
+function renderTopReviews() { $("top").innerHTML = `<a class="logo" href="#reviews"><i>JY</i><span>Swing Room</span></a>${GAS ? "" : '<span class="demo">Demo with sample students</span><span class="spacer"></span><a class="btn" href="index.html" style="text-decoration:none">Back to website</a><button class="btn" id="toStu">Student view</button>'}`; if (!GAS) $("toStu").onclick = () => { location.hash = "student"; }; }
+const stuName = id => (DB.students.find(s => s.id === id) || {}).name || "Student";
+const notesOf = id => DB.notes.filter(n => n.sessionId === id).sort((a, b) => a.t - b.t);
+function card(s) {
+  const nn = notesOf(s.id), drafts = nn.filter(n => !n.approved).length;
+  const coach = s.status === "reviewed"
+    ? `<span class="score">${esc(s.coachRating ?? "-")}<em> / 5</em></span><p>${nn.filter(n => n.approved).length} notes sent${drafts ? `, ${drafts} AI drafts` : ""}.</p>`
+    : `<p><i>Not reviewed yet.</i>${drafts ? ` ${drafts} AI draft notes waiting.` : ""}</p>`;
+  return `<div class="card"><div class="ch"><b>${esc(nice(s.date))}</b><span>${esc(s.club)} · ${esc(s.angle)}</span></div>
+  <div class="cb"><div><small>Student</small><span class="score">${esc(s.selfRating ?? "-")}<em> / 5</em></span><p>${esc(s.felt)}</p></div><div><small>Coach Jordan</small>${coach}</div></div>
+  <div class="cact"><button class="btn go" data-open="${esc(s.id)}">${s.status === "reviewed" ? "Open in Swing Room" : "Review in Swing Room"}</button><button class="btn" data-del="${esc(s.id)}">Delete swing</button></div></div>`;
+}
+function renderReviews() {
+  const needs = DB.sessions.filter(s => s.status !== "reviewed");
+  $("nNeeds").textContent = needs.length; $("nStud").textContent = DB.students.length;
+  [...$("rtabs").children].forEach(b => b.setAttribute("aria-selected", b.dataset.t === CUR.tab));
+  const b = $("rbody");
+  if (CUR.tab === "needs") b.innerHTML = needs.length ? needs.map(s => `<div class="who">${esc(stuName(s.studentId))}</div>` + card(s)).join("") : `<div class="empty">All caught up. New swings show up here as students send them.</div>`;
+  if (CUR.tab === "sessions") b.innerHTML = DB.sessions.length ? DB.sessions.slice().sort((a, c) => c.date.localeCompare(a.date)).map(s => `<div class="who">${esc(stuName(s.studentId))}</div>` + card(s)).join("") : `<div class="empty">No swings yet.</div>`;
+  if (CUR.tab === "students") b.innerHTML = `<form class="addf" id="addf"><label>Name<input id="an" required autocomplete="off"></label><label>Email<input id="ae" type="email" autocomplete="off"></label><button class="btn go">Add student</button></form>` +
+    DB.students.map(st => { const n = DB.sessions.filter(s => s.studentId === st.id).length; return `<div class="srow"><div><b>${esc(st.name)}</b><br><span>${esc(st.email || "no email")}</span></div><span>${n} swing${n === 1 ? "" : "s"}</span><button class="btn" data-link="${esc(st.token)}">Copy upload link</button></div>`; }).join("");
+}
+$("rtabs").addEventListener("click", e => { const t = e.target.closest("button"); if (t) { CUR.tab = t.dataset.t; renderReviews(); } });
+$("openRoom").onclick = () => { location.hash = "room"; };
+$("rbody").addEventListener("click", async e => {
+  const o = e.target.closest("[data-open]"), d = e.target.closest("[data-del]"), l = e.target.closest("[data-link]");
+  if (o) { CUR.sid = o.dataset.open; location.hash = "room"; }
+  if (d && await confirmBox("Delete this swing?", "The video and its notes are removed from the portal.")) { await api.deleteSession(d.dataset.del); if (GAS) DB = await api.load(); renderReviews(); }
+  if (l) { const link = GAS ? BOOT.base + "?s=" + l.dataset.link : "Demo link for " + l.dataset.link + ": open #student"; try { await navigator.clipboard.writeText(link); toast("Upload link copied"); } catch (er) { infoBox("Upload link", link); } }
+});
+$("rbody").addEventListener("submit", async e => {
+  e.preventDefault(); const name = $("an").value.trim(); if (!name) return;
+  const st = await api.addStudent({ name, email: $("ae").value.trim() }); if (GAS) DB = await api.load(); renderReviews(); toast(st.name + " added");
+});
+
+/* ---------- swing room: tools ---------- */
+const TOOLS = [
+  ["select", "Select / move (V)", "V", '<path d="m4 3 7 17 2-7 7-2z"/>'],
+  ["pen", "Pen (P)", "P", '<path d="M4 20c4-1 5-6 9-10l3 3c-4 4-9 5-10 9z"/><path d="m15 7 2-2 2 2-2 2"/>'],
+  ["arrow", "Arrow (A)", "A", '<path d="M5 19 19 5M10 5h9v9"/>'],
+  ["line", "Plane line (L)", "L", '<path d="M3 21 21 3"/><circle cx="3" cy="21" r="1.5"/><circle cx="21" cy="3" r="1.5"/>'],
+  ["angle", "Angle (G)", "G", '<path d="M4 20 20 20M4 20 16 6"/><path d="M10 20a6 6 0 0 0-2-4.6"/>'],
+  "|",
+  ["circle", "Circle (C)", "C", '<circle cx="12" cy="12" r="8"/>'],
+  ["box", "Box (R)", "R", '<rect x="4" y="6" width="16" height="12" rx="1"/>'],
+  ["spot", "Spotlight (S)", "S", '<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>'],
+  "|",
+  ["text", "Text label (T)", "T", '<path d="M5 6h14M12 6v13"/>'],
+  ["erase", "Eraser (E)", "E", '<path d="m7 20-4-4 10-10 7 7-7 7z"/><path d="M14 20h7"/>']];
+const COLS = ["#ef5a43", "#ffd23f", "#7cc4f0", "#ffffff", "#3fc46f", "#ff9f1c", "#111111"];
+const D = { tool: "line", col: COLS[1], w: 3, shapes: [], undo: [], redo: [], draft: null, angleStep: 0, zoom: 1, ntype: "work", speed: 1, activeNote: null, cmp: false, present: false };
+$("rail").innerHTML = TOOLS.map(t => t === "|" ? "<hr>" : `<button data-tool="${t[0]}" title="${t[1]}" aria-label="${t[1]}" aria-pressed="${t[0] === D.tool}"><svg viewBox="0 0 24 24">${t[3]}</svg></button>`).join("") +
+  `<hr><button id="helpB" title="Shortcuts (?)" aria-label="Shortcuts"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.7M12 17h.01"/></svg></button>`;
+$("swatches").innerHTML = COLS.map((c, i) => `<button class="sw" style="background:${c}" data-col="${c}" aria-label="Colour ${i + 1}" aria-pressed="${c === D.col}"></button>`).join("");
+$("widths").innerHTML = [2, 3, 5].map(w => `<button class="wd" data-w="${w}" aria-label="Line ${w}" aria-pressed="${w === D.w}"><i style="width:${w + 3}px;height:${w + 3}px"></i></button>`).join("");
+$("spd").innerHTML = [0.1, 0.25, 0.5, 1].map(s => `<button data-s="${s}" aria-pressed="${s === 1}">${s}×</button>`).join("");
+const setTool = t => { D.tool = t; D.draft = null; D.angleStep = 0; $("rail").querySelectorAll("[data-tool]").forEach(b => b.setAttribute("aria-pressed", b.dataset.tool === t)); };
+$("rail").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; if (b.id === "helpB") return helpBox(); setTool(b.dataset.tool); });
+$("swatches").addEventListener("click", e => { const b = e.target.closest("[data-col]"); if (!b) return; D.col = b.dataset.col; [...$("swatches").children].forEach(x => x.setAttribute("aria-pressed", x === b)); });
+$("widths").addEventListener("click", e => { const b = e.target.closest("[data-w]"); if (!b) return; D.w = +b.dataset.w; [...$("widths").children].forEach(x => x.setAttribute("aria-pressed", x === b)); });
+
+/* ---------- swing room: video ---------- */
+const v1 = $("v1"), v2 = $("v2"), cv = $("cv"), cx = cv.getContext("2d");
+const FPS = 30;
+let SES = null;
+function vbox() { // the video's drawn rectangle inside the canvas, in CSS px
+  const W = cv.clientWidth, H = cv.clientHeight, vw = v1.videoWidth || 16, vh = v1.videoHeight || 9, k = Math.min(W / vw, H / vh);
+  return { x: (W - vw * k) / 2, y: (H - vh * k) / 2, w: vw * k, h: vh * k };
+}
+const toN = (x, y) => { const b = vbox(); return [(x - b.x) / b.w, (y - b.y) / b.h]; };
+const toP = ([nx, ny]) => { const b = vbox(); return [b.x + nx * b.w, b.y + ny * b.h]; };
+function sizeCv() { const r = devicePixelRatio || 1; cv.width = cv.clientWidth * r; cv.height = cv.clientHeight * r; cx.setTransform(r, 0, 0, r, 0, 0); draw(); }
+const roCv = new ResizeObserver(sizeCv); roCv.observe(cv);
+function arrowHead(a, b, w) { const ang = Math.atan2(b[1] - a[1], b[0] - a[0]), L = 10 + w * 2; cx.beginPath(); cx.moveTo(b[0], b[1]); cx.lineTo(b[0] - L * Math.cos(ang - .45), b[1] - L * Math.sin(ang - .45)); cx.lineTo(b[0] - L * Math.cos(ang + .45), b[1] - L * Math.sin(ang + .45)); cx.closePath(); cx.fill(); }
+function drawShape(s) {
+  cx.strokeStyle = s.c; cx.fillStyle = s.c; cx.lineWidth = s.w; cx.lineCap = cx.lineJoin = "round";
+  const P = s.p.map(toP);
+  if (s.k === "pen") { cx.beginPath(); P.forEach((p, i) => i ? cx.lineTo(...p) : cx.moveTo(...p)); cx.stroke(); }
+  if (s.k === "line" || s.k === "arrow") { if (P.length < 2) return; let [a, b] = P;
+    if (s.k === "line") { const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1, e = 4000; cx.save(); cx.setLineDash([10, 7]); cx.globalAlpha = .55; cx.beginPath(); cx.moveTo(a[0] - dx / L * e, a[1] - dy / L * e); cx.lineTo(b[0] + dx / L * e, b[1] + dy / L * e); cx.stroke(); cx.restore(); }
+    cx.beginPath(); cx.moveTo(...a); cx.lineTo(...b); cx.stroke(); if (s.k === "arrow") arrowHead(a, b, s.w); }
+  if (s.k === "angle") { if (P.length < 2) return; cx.beginPath(); cx.moveTo(...P[1]); cx.lineTo(...P[0]); if (P[2]) cx.lineTo(...P[2]); cx.stroke();
+    if (P[2]) { const b = vbox(), vw = v1.videoWidth || 16, vh = v1.videoHeight || 9; const a1 = Math.atan2((s.p[1][1] - s.p[0][1]) * vh, (s.p[1][0] - s.p[0][0]) * vw), a2 = Math.atan2((s.p[2][1] - s.p[0][1]) * vh, (s.p[2][0] - s.p[0][0]) * vw);
+      let d = Math.abs(a2 - a1) * 180 / Math.PI; if (d > 180) d = 360 - d; cx.beginPath(); cx.arc(P[0][0], P[0][1], 26, Math.min(a1, a2), Math.max(a1, a2), Math.abs(a2 - a1) > Math.PI); cx.stroke();
+      label(Math.round(d) + "°", P[0][0] + 30, P[0][1] - 10, s.c); void b; } }
+  if (s.k === "circle" && P[1]) { cx.beginPath(); cx.ellipse((P[0][0] + P[1][0]) / 2, (P[0][1] + P[1][1]) / 2, Math.abs(P[1][0] - P[0][0]) / 2, Math.abs(P[1][1] - P[0][1]) / 2, 0, 0, 7); cx.stroke(); }
+  if (s.k === "box" && P[1]) cx.strokeRect(P[0][0], P[0][1], P[1][0] - P[0][0], P[1][1] - P[0][1]);
+  if (s.k === "text") label(s.t, P[0][0], P[0][1], s.c, 18);
+}
+function label(t, x, y, c, size = 15) { cx.font = `700 ${size}px Inter,sans-serif`; const w = cx.measureText(t).width; cx.fillStyle = "rgba(5,9,7,.78)"; cx.fillRect(x - 5, y - size, w + 10, size + 8); cx.fillStyle = c === "#111111" ? "#fff" : c; cx.fillText(t, x, y); }
+function draw() {
+  const W = cv.clientWidth, H = cv.clientHeight; cx.clearRect(0, 0, W, H);
+  const all = D.draft ? D.shapes.concat([D.draft]) : D.shapes;
+  const spots = all.filter(s => s.k === "spot" && s.p[1]);
+  if (spots.length) { cx.save(); cx.fillStyle = "rgba(0,0,0,.58)"; cx.beginPath(); cx.rect(0, 0, W, H); spots.forEach(s => { const [a, b] = s.p.map(toP), r = Math.hypot(b[0] - a[0], b[1] - a[1]); cx.moveTo(a[0] + r, a[1]); cx.arc(a[0], a[1], r, 0, 7, true); }); cx.fill("evenodd"); cx.restore(); }
+  all.filter(s => s.k !== "spot").forEach(drawShape);
+}
+const commit = s => { D.undo.push(D.shapes.slice()); D.redo = []; D.shapes.push(s); draw(); };
+const ptr = e => { const r = cv.getBoundingClientRect(); return toN((e.clientX - r.left) * cv.clientWidth / r.width, (e.clientY - r.top) * cv.clientHeight / r.height); };
+let down = false;
+cv.addEventListener("pointerdown", e => {
+  if (!SES || !v1.src) return; if (!v1.paused) pause();
+  const p = ptr(e), t = D.tool;
+  if (t === "select") return;
+  if (t === "erase") { const hit = D.shapes.findLastIndex(s => s.p.some(q => Math.hypot(q[0] - p[0], q[1] - p[1]) < .04)); if (hit >= 0) { D.undo.push(D.shapes.slice()); D.shapes.splice(hit, 1); draw(); } return; }
+  if (t === "text") { textBox(txt => txt && commit({ k: "text", c: D.col, w: D.w, p: [p], t: txt })); return; }
+  if (t === "angle") { if (!D.draft) { D.draft = { k: "angle", c: D.col, w: D.w, p: [p, p] }; D.angleStep = 1; } else if (D.angleStep === 1) { D.draft.p[1] = p; D.draft.p[2] = p; D.angleStep = 2; } else { D.draft.p[2] = p; commit(D.draft); D.draft = null; D.angleStep = 0; } draw(); return; }
+  down = true; cv.setPointerCapture(e.pointerId); D.draft = { k: t, c: D.col, w: D.w, p: t === "pen" ? [p] : [p, p] }; draw();
+});
+cv.addEventListener("pointermove", e => { if (!D.draft) return; const p = ptr(e);
+  if (D.draft.k === "angle") { D.draft.p[D.angleStep] = p; draw(); return; }
+  if (!down) return; if (D.draft.k === "pen") D.draft.p.push(p); else { if (e.shiftKey && (D.draft.k === "circle" || D.draft.k === "box")) { const [a] = D.draft.p, b = vbox(), d = Math.max(Math.abs(p[0] - a[0]) * b.w, Math.abs(p[1] - a[1]) * b.h); p[0] = a[0] + Math.sign(p[0] - a[0]) * d / b.w; p[1] = a[1] + Math.sign(p[1] - a[1]) * d / b.h; } D.draft.p[1] = p; } draw(); });
+cv.addEventListener("pointerup", () => { if (!down) return; down = false; const d = D.draft; D.draft = null; if (d && (d.k === "pen" ? d.p.length > 2 : Math.hypot(d.p[1][0] - d.p[0][0], d.p[1][1] - d.p[0][1]) > .01)) commit(d); else draw(); });
+$("undo").onclick = () => { if (!D.undo.length) return; D.redo.push(D.shapes); D.shapes = D.undo.pop(); draw(); };
+$("redo").onclick = () => { if (!D.redo.length) return; D.undo.push(D.shapes); D.shapes = D.redo.pop(); draw(); };
+$("clr").onclick = () => { if (!D.shapes.length) return; D.undo.push(D.shapes); D.shapes = []; draw(); };
+
+const ICON_PLAY = '<path d="M7 4v16l13-8z"/>', ICON_PAUSE = '<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>';
+const play = () => { if (!v1.src) return; if ($("clearPlay").checked && D.shapes.length) { D.shapes = []; D.activeNote = null; draw(); hilite(); } v1.playbackRate = D.speed; v1.play(); if (D.cmp && v2.src) { v2.playbackRate = D.speed; v2.play(); } };
+const pause = () => { v1.pause(); v2.pause(); };
+v1.addEventListener("play", () => $("ppi").innerHTML = ICON_PAUSE); v1.addEventListener("pause", () => $("ppi").innerHTML = ICON_PLAY);
+$("pp").onclick = () => v1.paused ? play() : pause();
+const step = n => { pause(); v1.currentTime = Math.max(0, Math.min(v1.duration || 0, v1.currentTime + n / FPS)); if (D.cmp && v2.src) v2.currentTime = Math.max(0, v2.currentTime + n / FPS); };
+$("fb").onclick = () => step(-1); $("ff").onclick = () => step(1);
+const tick = () => { const d = v1.duration || 0; $("tm").textContent = fmt(v1.currentTime) + " / " + fmt(d); if (!$("sc").matches(":active")) $("sc").value = d ? Math.round(v1.currentTime / d * 1000) : 0; $("addAt").textContent = "Add note at " + fmt(v1.currentTime); };
+v1.addEventListener("timeupdate", tick); v1.addEventListener("loadedmetadata", () => { tick(); sizeCv(); renderCps(); });
+$("sc").addEventListener("input", () => { pause(); const t = $("sc").value / 1000 * (v1.duration || 0); v1.currentTime = t; if (D.cmp && v2.src) v2.currentTime = t; tick(); });
+$("spd").addEventListener("click", e => { const b = e.target.closest("[data-s]"); if (!b) return; D.speed = +b.dataset.s; v1.playbackRate = v2.playbackRate = D.speed; [...$("spd").children].forEach(x => x.setAttribute("aria-pressed", x === b)); });
+const setZoom = z => { D.zoom = Math.max(1, Math.min(3, z)); $("w1").style.transform = `scale(${D.zoom})`; $("zl").textContent = Math.round(D.zoom * 100) + "%"; };
+$("zi").onclick = () => setZoom(D.zoom + .25); $("zo").onclick = () => setZoom(D.zoom - .25);
+
+/* ---------- swing room: positions (P-checkpoints) ---------- */
+function renderChips() {
+  const cp = (SES && SES.checkpoints) || {};
+  $("chips").innerHTML = `<span>Positions</span>` + POS.map(p => `<button data-p="${p}" class="${cp[p] != null ? "set" : ""}" title="${cp[p] != null ? "Jump to " + p + ". Shift-click to move it here." : "Mark the current frame as " + p}">${p}${cp[p] != null ? " · " + fmt(cp[p]) : " +"}</button>`).join("") + `<span class="spacer"></span><button id="cmpB">${D.cmp ? "Close compare" : "Compare swings"}</button><button id="presB">Present (F)</button>`;
+  renderCps();
+}
+function renderCps() { const cp = (SES && SES.checkpoints) || {}, d = v1.duration || 0; $("cps").innerHTML = d ? Object.entries(cp).map(([k, t]) => `<b title="${esc(k)}" style="left:${t / d * 100}%"></b>`).join("") : ""; }
+$("chips").addEventListener("click", async e => {
+  const b = e.target.closest("button"); if (!b || !SES) return;
+  if (b.id === "cmpB") return toggleCompare();
+  if (b.id === "presB") return togglePresent();
+  const p = b.dataset.p, cp = SES.checkpoints = SES.checkpoints || {};
+  if (cp[p] != null && !e.shiftKey) { pause(); v1.currentTime = cp[p]; if (D.cmp && v2.src && CMP && CMP.checkpoints && CMP.checkpoints[p] != null) v2.currentTime = CMP.checkpoints[p]; return; }
+  cp[p] = +v1.currentTime.toFixed(3); renderChips(); await api.saveSession(SES); toast(p + " marked at " + fmt(cp[p]));
+});
+
+/* ---------- compare + present ---------- */
+let CMP = null;
+async function toggleCompare(force) {
+  D.cmp = force ?? !D.cmp;
+  $("stage").classList.toggle("cmp", D.cmp); $("w2").classList.toggle("hide", !D.cmp); $("l1").classList.toggle("hide", !D.cmp);
+  if (D.cmp) {
+    const others = DB.sessions.filter(s => s.studentId === SES.studentId && s.id !== SES.id);
+    const pick = others.length ? await chooseBox("Compare with", others.map(s => [s.id, nice(s.date) + " · " + s.club])) : null;
+    CMP = pick ? DB.sessions.find(s => s.id === pick) : SES;
+    $("l1").textContent = nice(SES.date); $("l2").textContent = CMP === SES ? "Same swing, second view" : nice(CMP.date) + " · " + CMP.club;
+    try { v2.src = await api.videoSrc(CMP); } catch (er) { toast(er.message); }
+    v2.currentTime = 0;
+  } else { v2.removeAttribute("src"); v2.load(); }
+  renderChips(); setTimeout(sizeCv, 50);
+}
+function togglePresent() { D.present = !D.present; $("vRoom").classList.toggle("present", D.present); $("top").classList.toggle("hide", D.present); showPNote(); setTimeout(sizeCv, 50); if (D.present) toast("Presenter mode. Press F to leave."); }
+function showPNote() { const n = D.activeNote && DB.notes.find(x => x.id === D.activeNote), on = D.present && $("showNote").checked && n; $("pnote").classList.toggle("hide", !on); if (on) $("pnote").innerHTML = `<span class="tag ${n.type}">${n.type === "work" ? "Work on" : "Keep it"}</span><span>${esc(n.text)}</span>`; }
+
+/* ---------- swing room: render + notes ---------- */
+function sessionOptions() { return DB.sessions.filter(s => s.studentId === CUR.stu).sort((a, b) => b.date.localeCompare(a.date)).map(s => `<option value="${esc(s.id)}" ${s.id === CUR.sid ? "selected" : ""}>${esc(nice(s.date))} · ${esc(s.club)}</option>`).join(""); }
+function renderTopRoom() {
+  const top = $("top");
+  top.innerHTML = `<a class="logo" href="#reviews"><i>JY</i><span>Swing Room</span></a>
+   <select id="pickStu" aria-label="Student">${DB.students.map(s => `<option value="${esc(s.id)}" ${s.id === CUR.stu ? "selected" : ""}>${esc(s.name)}</option>`).join("")}</select>
+   <select id="pickSes" aria-label="Swing">${sessionOptions() || "<option>No swings yet</option>"}</select>
+   <button class="btn" id="newS">+ New swing</button><button class="btn" id="editS">Edit</button>
+   <span class="spacer"></span>${GAS ? "" : '<span class="demo">Demo</span>'}<button class="btn" id="toRev">Swing reviews</button>`;
+  $("pickStu").onchange = e => { CUR.stu = e.target.value; const f = DB.sessions.find(s => s.studentId === CUR.stu); CUR.sid = f ? f.id : null; renderRoom(); };
+  $("pickSes").onchange = e => { CUR.sid = e.target.value; renderRoom(); };
+  $("newS").onclick = newSwingBox; $("editS").onclick = () => SES && editSwingBox(SES);
+  $("toRev").onclick = () => { location.hash = "reviews"; };
+}
+async function renderRoom() {
+  if (!CUR.sid || !DB.sessions.find(s => s.id === CUR.sid)) { const f = DB.sessions.find(s => s.status !== "reviewed") || DB.sessions[0]; CUR.sid = f && f.id; }
+  SES = DB.sessions.find(s => s.id === CUR.sid) || null; CUR.stu = SES ? SES.studentId : (DB.students[0] || {}).id;
+  renderTopRoom(); D.shapes = []; D.undo = []; D.redo = []; D.activeNote = null; if (D.cmp) toggleCompare(false); draw();
+  $("sTitle").textContent = SES ? stuName(SES.studentId) + " · " + SES.title : "Pick a swing";
+  $("sMeta").textContent = SES ? `${nice(SES.date)} · ${SES.club} · ${SES.angle}` : "";
+  $("self").classList.toggle("hide", !SES); $("coachr").classList.toggle("hide", !SES);
+  if (SES) {
+    $("self").innerHTML = `<b>Student felt ${esc(SES.selfRating ?? "-")}/5.</b> ${esc(SES.felt)}`;
+    $("coachr").innerHTML = `<span>Your rating</span>` + [1, 2, 3, 4, 5].map(n => `<button data-r="${n}" aria-pressed="${SES.coachRating === n}">${n}</button>`).join("");
+  }
+  $("nv").classList.add("hide"); v1.removeAttribute("src");
+  if (SES) { try { $("nv").textContent = "Loading swing…"; $("nv").classList.remove("hide"); const src = await api.videoSrc(SES); if (SES && SES.id === CUR.sid) { if (src) { v1.src = src; v1.load(); $("nv").classList.add("hide"); } else { $("nv").textContent = "This swing's video isn't stored in the demo. Use + New swing to load one from your computer."; } } } catch (e) { $("nv").textContent = "Couldn't load the video: " + e.message; } }
+  else { $("nv").textContent = "No swing picked. Students' uploads show up in Swing reviews."; $("nv").classList.remove("hide"); }
+  renderChips(); renderNotes(); $("aiMsg").textContent = "";
+}
+$("coachr").addEventListener("click", async e => { const b = e.target.closest("[data-r]"); if (!b || !SES) return; SES.coachRating = +b.dataset.r; SES.status = "reviewed"; await api.saveSession(SES); renderRoom(); });
+function renderNotes() {
+  const nn = SES ? notesOf(SES.id) : [];
+  $("notes").innerHTML = nn.length ? nn.map(n => `<div class="note ${n.approved ? "" : "draft"} ${D.activeNote === n.id ? "on" : ""}" data-n="${esc(n.id)}"><span class="t">${fmt(n.t)}</span><div><span class="tag ${n.type}">${n.type === "work" ? "Work on" : "Keep it"}</span>${n.source === "ai" ? ` <span class="tag ai">${n.approved ? "AI · approved" : "AI draft"}</span>` : ""}<p>${esc(n.text)}</p>${n.approved ? "" : `<div class="nact"><button data-ap="${esc(n.id)}">Approve</button><button data-ed="${esc(n.id)}">Edit</button><button data-rm="${esc(n.id)}">Discard</button></div>`}</div><div class="x"><button class="ico" data-ed="${esc(n.id)}" aria-label="Edit note"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></button><button class="ico" data-rm="${esc(n.id)}" aria-label="Delete note"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div></div>`).join("")
+    : `<div class="empty" style="margin:10px 4px">${SES ? "No notes yet. Pause on a frame, draw, and write what you see. Or let AI take a first look." : ""}</div>`;
+}
+const hilite = () => $("notes").querySelectorAll(".note").forEach(el => el.classList.toggle("on", el.dataset.n === D.activeNote));
+function openNote(n) { pause(); v1.currentTime = n.t; D.shapes = JSON.parse(JSON.stringify(n.drawing || [])); D.undo = []; D.activeNote = n.id; draw(); hilite(); showPNote(); }
+$("notes").addEventListener("click", async e => {
+  const ap = e.target.closest("[data-ap]"), ed = e.target.closest("[data-ed]"), rm = e.target.closest("[data-rm]"), row = e.target.closest("[data-n]");
+  if (ap) { const n = DB.notes.find(x => x.id === ap.dataset.ap); n.approved = true; await api.saveNote(n); renderNotes(); return; }
+  if (rm) { await api.deleteNote(rm.dataset.rm); DB.notes = DB.notes.filter(x => x.id !== rm.dataset.rm); if (D.activeNote === rm.dataset.rm) D.activeNote = null; renderNotes(); return; }
+  if (ed) { const n = DB.notes.find(x => x.id === ed.dataset.ed); openNote(n); D.editing = n.id; $("ntxt").value = n.text; setNType(n.type); $("ntxt").focus(); $("saveN").firstChild.textContent = "Update note "; return; }
+  if (row) openNote(DB.notes.find(x => x.id === row.dataset.n));
+});
+const setNType = k => { D.ntype = k; [...$("tw").children].forEach(b => b.setAttribute("aria-pressed", b.dataset.k === k)); };
+$("tw").addEventListener("click", e => { const b = e.target.closest("[data-k]"); if (b) setNType(b.dataset.k); });
+async function saveNote() {
+  const text = $("ntxt").value.trim(); if (!SES || !text) return;
+  let n = D.editing && DB.notes.find(x => x.id === D.editing);
+  if (n) Object.assign(n, { text, type: D.ntype, drawing: D.shapes, approved: true });
+  else { n = { id: uid(), sessionId: SES.id, t: +v1.currentTime.toFixed(3), type: D.ntype, text, drawing: D.shapes.slice(), source: "coach", approved: true }; DB.notes.push(n); }
+  await api.saveNote(n); D.editing = null; $("saveN").firstChild.textContent = "Save note "; $("ntxt").value = ""; D.activeNote = n.id; renderNotes(); toast("Note saved");
+}
+$("saveN").onclick = saveNote;
+$("ntxt").addEventListener("keydown", e => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); saveNote(); } });
+const notesText = () => SES ? `${stuName(SES.studentId)} · ${SES.club} · ${nice(SES.date)}\n\n` + notesOf(SES.id).filter(n => n.approved).map(n => `${fmt(n.t)}  ${n.type === "work" ? "WORK ON" : "KEEP IT"}\n` + n.text.split("\n").map((l, i) => i ? "  - " + l : "  " + l).join("\n")).join("\n\n") + "\n\nJordan Young Golf" : "";
+$("copyN").onclick = async () => { try { await navigator.clipboard.writeText(notesText()); toast("Notes copied"); } catch (e) { infoBox("Copy these notes", notesText()); } };
+$("mailN").onclick = async () => { if (!SES) return; const r = await api.email(SES.id); if (r && r.demo) infoBox("Email preview", "In the live portal this goes to " + ((DB.students.find(s => s.id === SES.studentId) || {}).email || "the student") + ":\n\n" + notesText()); else toast("Notes emailed"); };
+
+/* ---------- AI first look ---------- */
+async function grabFrames() {
+  const d = v1.duration; if (!d) throw new Error("Load a swing first.");
+  const cp = SES.checkpoints || {}; let ts = POS.map(p => cp[p]).filter(t => t != null);
+  if (ts.length < 4) ts = [0.08, 0.3, 0.5, 0.62, 0.72, 0.9].map(f => f * d);
+  const c = document.createElement("canvas"), k = Math.min(1, 768 / Math.max(v1.videoWidth, v1.videoHeight)); c.width = v1.videoWidth * k; c.height = v1.videoHeight * k; const g = c.getContext("2d");
+  const out = []; const was = v1.currentTime;
+  for (const t of ts) { await new Promise(r => { v1.addEventListener("seeked", r, { once: true }); v1.currentTime = t; }); g.drawImage(v1, 0, 0, c.width, c.height); out.push({ t, data: c.toDataURL("image/jpeg", .8) }); }
+  v1.currentTime = was; return out;
+}
+$("aiBtn").onclick = async () => {
+  if (!SES) return; const b = $("aiBtn"); b.disabled = true; b.textContent = "Looking at the swing…"; $("aiMsg").textContent = "";
+  try {
+    pause(); const frames = await grabFrames();
+    const r = await api.analyze(SES, frames, { club: SES.club, angle: SES.angle, selfRating: SES.selfRating, felt: SES.felt });
+    if (GAS) DB = await api.load();
+    renderNotes(); $("aiMsg").textContent = (r.summary ? r.summary + " " : "") + `${r.notes.length} draft notes added. Approve, edit or discard each one; the student only sees approved notes.`;
+  } catch (e) { $("aiMsg").textContent = "AI couldn't finish: " + (e.message || e.code || e); }
+  b.disabled = false; b.textContent = "Analyze with AI";
+};
+
+/* ---------- dialogs ---------- */
+function box(html, wire) { $("mbox").innerHTML = html; $("modal").classList.remove("hide"); const close = () => $("modal").classList.add("hide"); wire(close); const f = $("mbox").querySelector("input,select,textarea,button"); if (f) f.focus(); }
+$("modal").addEventListener("click", e => { if (e.target.id === "modal") $("modal").classList.add("hide"); });
+const confirmBox = (t, m) => new Promise(ok => box(`<h2>${esc(t)}</h2><p>${esc(m)}</p><div class="row"><button class="btn" id="mN">Cancel</button><button class="btn warn" id="mY">Delete</button></div>`, c => { $("mN").onclick = () => { c(); ok(false); }; $("mY").onclick = () => { c(); ok(true); }; }));
+const infoBox = (t, m) => box(`<h2>${esc(t)}</h2><textarea rows="10" readonly>${esc(m)}</textarea><div class="row"><button class="btn go" id="mY">Done</button></div>`, c => { $("mY").onclick = c; });
+const textBox = cb => box(`<h2>Text label</h2><input id="mT" maxlength="60" placeholder="Shaft on plane"><div class="row"><button class="btn" id="mN">Cancel</button><button class="btn go" id="mY">Add</button></div>`, c => { const go = () => { c(); cb($("mT").value.trim()); }; $("mY").onclick = go; $("mN").onclick = c; $("mT").onkeydown = e => e.key === "Enter" && go(); });
+const chooseBox = (t, opts) => new Promise(ok => box(`<h2>${esc(t)}</h2><select id="mS">${opts.map(([v, l]) => `<option value="${esc(v)}">${esc(l)}</option>`).join("")}</select><div class="row"><button class="btn" id="mN">Same swing</button><button class="btn go" id="mY">Compare</button></div>`, c => { $("mY").onclick = () => { c(); ok($("mS").value); }; $("mN").onclick = () => { c(); ok(null); }; }));
+function swingForm(s, title, btn) {
+  return `<h2>${title}</h2><label>Student<select id="fS">${DB.students.map(x => `<option value="${esc(x.id)}" ${x.id === (s.studentId || CUR.stu) ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select></label>
+  <div class="g2"><label>Title<input id="fT" value="${esc(s.title || "Lesson swing")}"></label><label>Date<input id="fD" type="date" value="${esc(s.date || today())}"></label></div>
+  <div class="g2"><label>Club<input id="fC" value="${esc(s.club || "7 iron")}"></label><label>Camera angle<select id="fA">${["Face-on", "Down the line"].map(a => `<option ${a === s.angle ? "selected" : ""}>${a}</option>`).join("")}</select></label></div>
+  ${s.id ? "" : `<label>Swing video<input id="fV" type="file" accept="video/*"></label>`}<div class="bar hide" id="fBar"><i id="fBi"></i></div>
+  <div class="row"><button class="btn" id="mN">Cancel</button><button class="btn go" id="mY">${btn}</button></div>`;
+}
+const newSwingBox = () => box(swingForm({}, "New swing", "Open swing"), c => { $("mN").onclick = c; $("mY").onclick = async () => {
+  const f = $("fV").files[0]; if (!f) { $("fV").focus(); return; }
+  const s = { id: uid(), studentId: $("fS").value, title: $("fT").value, date: $("fD").value || today(), club: $("fC").value, angle: $("fA").value, selfRating: null, felt: "Added by coach", coachRating: null, checkpoints: {}, status: "new" };
+  $("mY").disabled = true;
+  try { if (GAS) { $("fBar").classList.remove("hide"); s.fileId = await gasUpload(f, p => $("fBi").style.width = p * 100 + "%"); } else s.video = URL.createObjectURL(f);
+    await api.saveSession(s); if (GAS) DB = await api.load(); CUR.sid = s.id; c(); renderRoom(); } catch (e) { toast("Upload failed: " + e.message); $("mY").disabled = false; } }; });
+const editSwingBox = s => box(swingForm(s, "Edit swing", "Save"), c => { $("mN").onclick = c; $("mY").onclick = async () => { Object.assign(s, { studentId: $("fS").value, title: $("fT").value, date: $("fD").value, club: $("fC").value, angle: $("fA").value }); await api.saveSession(s); c(); renderRoom(); }; });
+const KEYS = [["Play / pause", "Space"], ["Frame back / forward", "← →"], ["Slower / faster", "[ ]"], ["Select", "V"], ["Pen", "P"], ["Arrow", "A"], ["Plane line", "L"], ["Angle (3 clicks)", "G"], ["Circle", "C"], ["Box", "R"], ["Spotlight", "S"], ["Text label", "T"], ["Eraser", "E"], ["Colours", "1 to 7"], ["Perfect circle or box", "hold Shift"], ["Undo / redo", "Ctrl Z / Ctrl Shift Z"], ["Clear drawings", "X"], ["Write a note", "Enter"], ["Save the note", "Ctrl Enter"], ["Next / previous note", "J / K"], ["Zoom in / out / reset", "+ − 0"], ["Presenter mode", "F"], ["This help", "?"]];
+const helpBox = () => box(`<h2>Shortcuts and lessons on a call</h2><div class="keys">${KEYS.map(([a, k]) => `<div><span>${a}</span><kbd>${k}</kbd></div>`).join("")}</div>
+  <ol style="margin:0;padding-left:18px;font-size:14px;display:grid;gap:6px"><li>Open the Swing Room in its own window and pick the student and swing before the call.</li><li>Share that window in Zoom or Google Meet (in Zoom, tick Optimize for video clip).</li><li>Press F for presenter mode. The student sees the swing, your drawings and the note you have open.</li><li>Click a note to jump to that frame with its drawing ready. With Clear on play on, marks wipe when you play again.</li><li>Mark Address, Top and Impact once, then click them to jump. AI uses those frames when you ask it to look.</li></ol>
+  <div class="row"><button class="btn go" id="mY">Got it</button></div>`, c => { $("mY").onclick = c; });
+
+/* ---------- keyboard ---------- */
+addEventListener("keydown", e => {
+  if (CUR.view !== "room" || !$("modal").classList.contains("hide") || e.target.matches("input,textarea,select")) { if (e.key === "Escape") $("modal").classList.add("hide"); return; }
+  const k = e.key, mod = e.ctrlKey || e.metaKey;
+  if (mod && k.toLowerCase() === "z") { e.preventDefault(); (e.shiftKey ? $("redo") : $("undo")).click(); return; }
+  if (mod) return;
+  const map = { v: "select", p: "pen", a: "arrow", l: "line", g: "angle", c: "circle", r: "box", s: "spot", t: "text", e: "erase" };
+  if (map[k.toLowerCase()]) return setTool(map[k.toLowerCase()]);
+  if (k === " ") { e.preventDefault(); return $("pp").click(); }
+  if (k === "ArrowLeft") return step(e.shiftKey ? -5 : -1); if (k === "ArrowRight") return step(e.shiftKey ? 5 : 1);
+  if (/^[1-7]$/.test(k)) return $("swatches").children[+k - 1].click();
+  if (k === "x" || k === "X") return $("clr").click();
+  if (k === "Enter") { e.preventDefault(); return $("ntxt").focus(); }
+  if (k === "f" || k === "F") return togglePresent();
+  if (k === "?") return helpBox();
+  if (k === "+" || k === "=") return setZoom(D.zoom + .25); if (k === "-") return setZoom(D.zoom - .25); if (k === "0") return setZoom(1);
+  if (k === "[" || k === "]") { const s = [0.1, 0.25, 0.5, 1], i = s.indexOf(D.speed) + (k === "]" ? 1 : -1); if (s[i]) $("spd").children[i].click(); return; }
+  if (k === "j" || k === "k") { const nn = notesOf(SES ? SES.id : ""), i = nn.findIndex(n => n.id === D.activeNote) + (k === "j" ? 1 : -1); if (nn[i]) openNote(nn[i]); }
+  if (k === "Escape" && D.present) togglePresent();
+});
+
+/* ---------- student page ---------- */
+let SFILE = null, SRATE = null;
+$("rate").innerHTML = [1, 2, 3, 4, 5].map(n => `<button type="button" data-r="${n}" aria-pressed="false">${n}</button>`).join("");
+$("rate").addEventListener("click", e => { const b = e.target.closest("[data-r]"); if (!b) return; SRATE = +b.dataset.r; [...$("rate").children].forEach(x => x.setAttribute("aria-pressed", x === b)); });
+const pickFile = f => { if (!f || !f.type.startsWith("video")) { $("upMsg").textContent = "That file isn't a video."; return; } if (f.size > 200e6) { $("upMsg").textContent = "That video is over 200 MB. Trim it to just the swing and try again."; return; } SFILE = f; $("drop").innerHTML = `<video src="${URL.createObjectURL(f)}" muted playsinline autoplay loop></video><span>${esc(f.name)} · ${(f.size / 1e6).toFixed(1)} MB. Tap to change.</span>`; $("drop").appendChild($("file")); $("upMsg").textContent = ""; };
+$("drop").addEventListener("click", e => { if (e.target.id !== "file") $("file").click(); });
+$("drop").addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("file").click(); } });
+$("file").addEventListener("change", e => pickFile(e.target.files[0]));
+["dragover", "dragenter"].forEach(ev => $("drop").addEventListener(ev, e => { e.preventDefault(); $("drop").classList.add("over"); }));
+["dragleave", "drop"].forEach(ev => $("drop").addEventListener(ev, e => { e.preventDefault(); $("drop").classList.remove("over"); if (ev === "drop") pickFile(e.dataTransfer.files[0]); }));
+$("upf").addEventListener("submit", async e => {
+  e.preventDefault(); if (!SFILE) { $("upMsg").textContent = "Pick a swing video first."; return; }
+  $("send").disabled = true; $("bar").classList.remove("hide"); $("upMsg").textContent = "Uploading…";
+  try { await api.studentSubmit({ club: $("club").value, angle: $("angle").value, selfRating: SRATE, felt: $("felt").value.trim() }, SFILE, p => $("bari").style.width = Math.round(p * 100) + "%");
+    $("bari").style.width = "100%"; $("upMsg").textContent = "Sent. Jordan will review it and his notes will appear below."; SFILE = null; $("felt").value = ""; $("drop").innerHTML = `<b>Send another swing</b><span>Drop a video or tap to choose.</span>`; $("drop").appendChild($("file")); renderStudent(true);
+  } catch (er) { $("upMsg").textContent = "Upload didn't go through: " + er.message; }
+  $("send").disabled = false; setTimeout(() => $("bar").classList.add("hide"), 1500);
+});
+async function renderStudent(keepMsg) {
+  if (!GAS) { $("top").innerHTML = `<a class="logo" href="#reviews"><i>JY</i><span>Swing Room</span></a><span class="demo">Demo: student view</span><span class="spacer"></span><button class="btn" id="toCoach">Coach view</button>`; $("toCoach").onclick = () => { location.hash = "reviews"; };
+    $("whoPick").innerHTML = "Viewing as " + DB.students.map(s => `<button class="btn" data-tk="${esc(s.token)}" ${s.token === CUR.token ? 'style="border-color:var(--turf)"' : ""}>${esc(s.name)}</button>`).join(" "); }
+  else { $("top").innerHTML = `<span class="logo"><i>JY</i><span>Swing Room</span></span>`; $("whoPick").innerHTML = ""; }
+  const d = await api.studentLoad(); if (!keepMsg) $("upMsg").textContent = "";
+  $("st").textContent = "Hi " + d.student.name.split(" ")[0] + ", send Jordan your swing";
+  const mine = d.sessions.slice().sort((a, b) => b.date.localeCompare(a.date));
+  $("mine").innerHTML = mine.length ? mine.map(s => { const nn = d.notes.filter(n => n.sessionId === s.id && n.approved).sort((a, b) => a.t - b.t);
+    return `<article><header><b>${esc(s.club)} · ${esc(s.angle)}</b><span>${esc(nice(s.date))}${s.coachRating ? ` · Jordan: ${esc(s.coachRating)}/5` : ""}</span></header>${nn.length ? `<ul>${nn.map(n => `<li><code>${fmt(n.t)}</code><span class="tag ${n.type}">${n.type === "work" ? "Work on" : "Keep it"}</span><span style="white-space:pre-line">${esc(n.text)}</span></li>`).join("")}</ul>` : `<span class="demo">Waiting for Jordan's review.</span>`}</article>`; }).join("") : `<div class="empty">Nothing here yet. Your first swing will show up after you send it.</div>`;
+}
+$("whoPick").addEventListener("click", e => { const b = e.target.closest("[data-tk]"); if (b) { CUR.token = b.dataset.tk; renderStudent(); } });
+
+/* ---------- start ---------- */
+(async () => {
+  if (GAS && BOOT.mode !== "student") DB = await api.load();
+  route();
+})();
+}
+</script>
+</body>
+</html>
