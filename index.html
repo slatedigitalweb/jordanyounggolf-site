@@ -11,6 +11,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Barlow:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap">
 <link rel="preload" as="image" href="img/cover-home.jpg">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" referrerpolicy="no-referrer">
 <link rel="stylesheet" href="site.css">
 </head>
 <body>
@@ -28,12 +29,12 @@
 <section class="hero" aria-labelledby="ht">
   <div class="wrap">
     <img class="mark" src="img/logo-256.png" alt="Jordan Young Golf" width="118" height="118">
-    <p class="kick">Nationally recognized PGA teacher</p>
+    <p class="kick">Nationally Recognized PGA Coach</p>
     <h1 id="ht">Golf coaching built around <em>your</em> game.</h1>
     <p class="lead">Private, group and remote instruction for juniors, amateurs and touring professionals, with a clear plan and results you can measure.</p>
     <div class="cta"><a class="btn solid" href="https://app.coachnow.io/public/availability?coach=5ee8c0262c0a2eaff80b2e86c1">Book a lesson <span class="arr">→</span></a><a class="btn ghost" href="#coaching">Explore coaching</a></div>
-    <p class="returning">Already a member? <a href="training.html">Sign in to the Team Training Portal →</a></p>
-    <div class="facts"><span><b>PGA</b>Teaching professional</span><span><b>GameAbove</b>Director of Golf Operations</span><span><b>8 tour pros</b>Advised for GameAbove</span></div>
+    <p class="returning">Already a member?<br><a href="training.html">Sign in to the Team Training Portal →</a></p>
+    <div class="facts"><span><b>PGA</b>Teaching professional</span><span><b>GameAbove</b>Director of Golf Operations</span><span><b>Tour Players</b>Managed by GameAbove</span></div>
   </div>
 </section>
 
@@ -47,7 +48,7 @@
         <p>Jordan Young is a nationally recognized PGA teacher who coaches <strong>touring professionals, junior competitors, serious amateurs and weekend players</strong>. His coaching is personal and results-driven, built on clear feedback and the right tools for each player.</p>
         <p>He is also <strong>Director of Golf Operations at GameAbove</strong>, where he oversees the company's investment in Golf Traveller and consults on its roster of eight professionals.</p>
       </div>
-      <div class="cta"><a class="btn line" href="private.html">Work with Jordan <span class="arr">→</span></a></div>
+      <div class="cta"><a class="btn line" href="private.html">Work with Jordan <span class="arr">→</span></a><a class="btn ghost-dark" href="bio.html">Read Jordan's full bio</a></div>
     </div>
   </div>
 </section>
@@ -83,10 +84,13 @@
 <section class="sec band-cream" id="reviews" aria-labelledby="rt">
   <div class="wrap">
     <p class="kick">Reviews</p><h2 id="rt">What players and parents say.</h2>
-    <div class="quotes">
+    <div class="rv" data-rv>
+      <div class="quotes" data-track>
       <figure><p>Two years of private and group lessons improved her physical and mental game on the path to college golf.</p><figcaption>Jenn, parent of a junior golfer</figcaption></figure>
       <figure><p>The first lesson pinpointed exactly what to work on, with takeaways that were easy to apply.</p><figcaption>Tommy, adult student</figcaption></figure>
       <figure><p>After a couple of years with Jordan, his scores came down and he learned real course strategy.</p><figcaption>John, adult student</figcaption></figure>
+      </div>
+      <div class="rv-nav"><button type="button" class="rv-b" data-dir="-1" aria-label="Previous reviews">←</button><button type="button" class="rv-b" data-dir="1" aria-label="Next reviews">→</button><a class="rv-bio" href="bio.html">About Jordan →</a></div>
     </div>
     <p class="src">Summarized from client reviews on jordanyounggolf.com.</p>
   </div>
@@ -103,11 +107,11 @@
       <div class="cta"><a class="btn solid" href="https://app.coachnow.io/public/availability?coach=5ee8c0262c0a2eaff80b2e86c1">Book on CoachNow <span class="arr">→</span></a><a class="btn line" href="mailto:jordan@jordanyounggolf.com">Email Jordan</a></div>
     </div>
     <div class="clist">
-      <a href="https://www.instagram.com/jordanyounggolf/">Instagram <span>@jordanyounggolf</span></a>
-      <a href="https://www.youtube.com/channel/UCqbcnVAm3ZjSgXcFZCNNfSA">YouTube <span>Jordan Young Golf</span></a>
-      <a href="https://www.facebook.com/jordanyounggolf/">Facebook <span>jordanyounggolf</span></a>
-      <a href="mailto:jordan@jordanyounggolf.com">Email <span>jordan@jordanyounggolf.com</span></a>
-      <a href="tel:+12485610802">Phone <span>248.561.0802</span></a>
+      <a href="https://www.instagram.com/jordanyounggolf/"><i class="fa-brands fa-instagram" aria-hidden="true"></i>Instagram <span>@jordanyounggolf</span></a>
+      <a href="https://www.youtube.com/channel/UCqbcnVAm3ZjSgXcFZCNNfSA"><i class="fa-brands fa-youtube" aria-hidden="true"></i>YouTube <span>Jordan Young Golf</span></a>
+      <a href="https://www.facebook.com/jordanyounggolf/"><i class="fa-brands fa-facebook-f" aria-hidden="true"></i>Facebook <span>jordanyounggolf</span></a>
+      <a href="mailto:jordan@jordanyounggolf.com"><i class="fa-solid fa-envelope" aria-hidden="true"></i>Email <span>jordan@jordanyounggolf.com</span></a>
+      <a href="tel:+12485610802"><i class="fa-solid fa-phone" aria-hidden="true"></i>Phone <span>248.561.0802</span></a>
     </div>
   </div>
 </section>
@@ -116,8 +120,15 @@
   <div class="wrap fin">
     <img src="img/logo-128.png" alt="" width="64" height="64">
     <div class="fb"><b>Jordan Young Golf</b>© 2026 · <a href="mailto:jordan@jordanyounggolf.com">jordan@jordanyounggolf.com</a> · <a href="tel:+12485610802">248.561.0802</a> · <a class="legal-link" href="privacy.html">Privacy &amp; Terms</a></div>
-    <nav aria-label="Partners"><a href="https://gameabove.com/">GameAbove</a><a href="https://www.taylormadegolf.com/">TaylorMade</a><a href="https://proscreenai3d.com/">Proscreen AI 3D</a></nav>
+    <nav aria-label="Partners"><span class="pl">Partners</span><a href="https://gameabove.com/">GameAbove</a><a href="https://www.taylormadegolf.com/">TaylorMade</a><a href="https://us.levelwear.com/">Levelwear</a><a href="https://mclarengolf.com/">McLaren Golf</a><a href="https://aisensor.live/">AiSensor</a><span>Platform Golf</span><span>Golf Traveller</span></nav>
   </div>
 </footer>
+<script>
+document.querySelectorAll("[data-rv]").forEach(function(rv){var t=rv.querySelector("[data-track]");
+function step(d){var f=t.querySelector("figure");var w=f?f.getBoundingClientRect().width+22:t.clientWidth;var max=t.scrollWidth-t.clientWidth-2;var x=t.scrollLeft+d*w;if(x>max+w/2)x=0;if(x<-w/2)x=max;t.scrollTo({left:x,behavior:"smooth"});}
+rv.querySelectorAll("[data-dir]").forEach(function(b){b.onclick=function(){step(+b.dataset.dir);restart();};});
+var timer;function restart(){clearInterval(timer);if(!matchMedia("(prefers-reduced-motion: reduce)").matches)timer=setInterval(function(){step(1);},6000);}
+t.addEventListener("pointerenter",function(){clearInterval(timer);});t.addEventListener("pointerleave",restart);restart();});
+</script>
 </body>
 </html>
