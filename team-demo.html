@@ -1,0 +1,1221 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Team Training Portal</title>
+<meta name="claude:search" content="A team training portal for a golf coach: families see a month calendar of group sessions, filter by group, and add or remove their players from sessions with open spots. The coach creates sessions, drafts and templates, sees rosters, manages students and imports lists. Black and gold club colors, like a class sign-up or lesson scheduling app.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Barlow:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap">
+<style>
+/* Team Training Portal · Jordan Young Golf. Colors from jordanyounggolf.com; type: Oswald + Barlow. */
+:root {
+  --ink: #0E0700; --ink-2: #1c160d;
+  --gold: #A29061; --gold-d: #8a7a4f; --gold-2: #D1B772; --gold-bg: #f7f2e6;
+  --paper: #FFFFFF; --mist: #F5F4F1; --text: #26221c; --muted: #6f6a62; --line: #e7e2d8;
+  --ok: #2f6b3a; --err: #B20200; --r: 16px;
+  --font: "Barlow", system-ui, -apple-system, "Segoe UI", sans-serif; --serif: "Oswald", "Arial Narrow", sans-serif;
+}
+* { box-sizing: border-box; min-width: 0; }
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: 80px; }
+body { margin: 0; background: var(--mist); color: var(--text); font: 16px/1.55 var(--font); overflow-x: clip; }
+a { color: var(--ink); text-decoration-color: var(--gold); text-underline-offset: 3px; }
+h1, h2, h3 { font-family: var(--font); color: var(--ink); line-height: 1.1; margin: 0 0 .4em; letter-spacing: -0.02em; text-wrap: balance; }
+h1 { font-size: clamp(30px, 4.4vw, 42px); font-weight: 800; }
+h2 { font-size: 22px; font-weight: 800; }
+h3 { font-size: 18px; font-weight: 700; }
+p { margin: 0 0 1em; }
+code { background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 2px 6px; overflow-wrap: anywhere; font-size: 14px; }
+.muted { color: var(--muted); } .small { font-size: 14px; } .opt { color: var(--muted); font-weight: 400; }
+:focus-visible { outline: 3px solid var(--gold-2); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* ---------- header ---------- */
+.top { background: var(--ink); color: #fff; display: flex; align-items: center; justify-content: space-between; gap: 10px 20px; flex-wrap: wrap; padding: 10px max(3vw, 16px); position: sticky; top: 0; z-index: 5; }
+.brand { display: inline-flex; align-items: center; gap: 12px; color: #fff; text-decoration: none; }
+.brand b { display: block; font-size: 17px; font-weight: 800; letter-spacing: -0.01em; line-height: 1.2; }
+.brand small { display: block; font-size: 12.5px; color: var(--gold-2); font-weight: 500; }
+.mono { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; border: 2px solid var(--gold-2); color: var(--gold-2); font-weight: 800; font-size: 14px; flex: none; }
+.nav { display: flex; align-items: center; gap: 2px 18px; flex-wrap: wrap; }
+.nav a, .linkbtn { color: #e9e4d8; text-decoration: none; font: 600 15px var(--font); background: none; border: 0; padding: 8px 2px; cursor: pointer; min-height: 40px; }
+.nav a:hover, .nav .linkbtn:hover { color: var(--gold-2); }
+.nav a[aria-current="page"] { color: var(--gold-2); box-shadow: inset 0 -2px var(--gold-2); }
+.nav form { margin: 0; }
+.nav .btn { color: #fff; min-height: 38px; }
+.foot { text-align: center; color: var(--muted); font-size: 13px; padding: 36px 16px; }
+
+/* ---------- layout ---------- */
+main { min-height: 60vh; }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 28px max(3vw, 16px) 20px; }
+.narrow { max-width: 720px; margin: 0 auto; padding: 28px max(3vw, 16px) 20px; }
+.card { background: var(--paper); border: 1px solid var(--line); border-radius: var(--r); padding: 22px; margin-bottom: 16px; }
+.card.flush { padding: 0; overflow: hidden; }
+.pad { padding: 18px 22px; margin: 0; }
+.headrow { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 16px; }
+.headrow h1 { margin-bottom: 4px; } .headrow p { margin: 0; }
+.sec { margin: 28px 0 12px; }
+.back { color: var(--muted); text-decoration: none; font-size: 15px; font-weight: 600; }
+.empty { text-align: center; padding: 30px 22px; } .empty p:last-child { margin: 0; }
+.bad { color: var(--err); font-weight: 600; }
+
+/* ---------- buttons & forms ---------- */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 46px; padding: 10px 22px; border-radius: 12px; border: 1.5px solid var(--gold); background: var(--gold); color: #fff; font: 700 15px var(--font); text-decoration: none; cursor: pointer; transition: background .15s, transform .1s; }
+.btn:hover { background: var(--gold-d); border-color: var(--gold-d); }
+.btn:active { transform: translateY(1px); }
+.btn.ghost { background: #fff; color: var(--ink); border-color: var(--line); }
+.btn.ghost:hover { border-color: var(--gold); background: var(--gold-bg); }
+.btn.small { min-height: 38px; padding: 6px 14px; font-size: 14px; border-radius: 10px; }
+.btnrow { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; } .btnrow form { margin: 0; }
+.linkbtn.red { color: var(--err); text-decoration: underline; font-size: 15px; padding: 0; }
+.danger { margin-top: 8px; text-align: right; }
+label { display: block; font-weight: 700; font-size: 14.5px; color: var(--ink); }
+input, select, textarea { display: block; width: 100%; margin-top: 6px; font: 16px var(--font); color: var(--text); background: #fff; border: 1.5px solid var(--line); border-radius: 12px; padding: 11px 13px; min-height: 46px; }
+input:focus, select:focus, textarea:focus { border-color: var(--gold); outline: none; box-shadow: 0 0 0 3px rgba(162,144,97,.22); }
+textarea { resize: vertical; }
+.stack-form { display: grid; gap: 16px; }
+.stack-form > .btn { width: 100%; }
+.stack-form .btnrow .btn { flex: 1 1 180px; }
+.row2 { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 14px; }
+.grid-form { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 14px; margin-top: 16px; }
+.grid-form .end { grid-column: 1 / -1; margin: 0; }
+.pw { position: relative; display: block; margin-top: 6px; } .pw input { margin-top: 0; padding-right: 72px; }
+.pw .show { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); background: none; border: 0; color: var(--gold-d); font: 700 14px var(--font); padding: 8px 10px; cursor: pointer; }
+.check { display: flex; align-items: center; gap: 10px; font-weight: 600; }
+.check input { width: 22px; height: 22px; min-height: 0; margin: 0; accent-color: var(--gold); }
+.tplname { display: none; } .check:has(input:checked) + .tplname { display: block; }
+fieldset { border: 0; padding: 0; margin: 0; }
+legend { font-weight: 700; font-size: 14.5px; color: var(--ink); padding: 0; margin-bottom: 8px; }
+.time { display: flex; align-items: center; gap: 6px; } .time legend { width: 100%; }
+.time select { flex: 1 1 0; width: auto; min-width: 62px; margin: 0; padding: 10px 6px 10px 10px; }
+.spotpick, .grpick { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.spotpick legend, .grpick legend { width: 100%; }
+.chip, .gchip, .seg { position: relative; }
+.chip input, .gchip input, .seg input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; min-height: 0; }
+.chip span { display: grid; place-items: center; width: 52px; height: 48px; border: 1.5px solid var(--line); border-radius: 12px; font: 800 18px var(--font); background: #fff; }
+.chip input:checked + span { background: var(--ink); border-color: var(--ink); color: var(--gold-2); }
+.chip.other { display: flex; align-items: center; gap: 8px; font-weight: 600; margin-left: 6px; } .chip.other input { position: static; opacity: 1; width: 80px; margin: 0; }
+.gchip span { display: inline-flex; align-items: center; min-height: 42px; padding: 0 16px; border: 1.5px solid var(--line); border-radius: 99px; font-weight: 700; font-size: 14.5px; background: #fff; }
+.gchip input:checked + span { border-color: currentColor; background: var(--tagbg); color: var(--tagfg); box-shadow: inset 0 0 0 1px var(--tagfg); }
+.gchip input:checked + span::before { content: "✓"; margin-right: 6px; }
+.chip input:focus-visible + span, .gchip input:focus-visible + span, .seg input:focus-visible + span { outline: 3px solid var(--gold-2); outline-offset: 2px; }
+.who { display: flex; gap: 8px; flex-wrap: wrap; } .who legend { width: 100%; }
+.seg span { display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border: 1.5px solid var(--line); border-radius: 12px; font-weight: 700; background: #fff; }
+.seg input:checked + span { background: var(--ink); color: var(--gold-2); border-color: var(--ink); }
+.childname { display: none; } .who:has(input[value=child]:checked) + .childname { display: grid; }
+.tpl-pick { padding: 16px 22px; }
+.inline { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; } .inline label { flex: 1 1 240px; }
+.flash { border-radius: 12px; padding: 12px 16px; font-weight: 600; margin: 0 0 16px; border: 1px solid; }
+.flash.ok { background: #f1f7ee; border-color: #cfe1c8; color: var(--ok); }
+.flash.err { background: #fbefee; border-color: #efc9c6; color: var(--err); }
+
+/* group colors */
+.g0 { --tagbg: #e6f1e9; --tagfg: #2f6b3a; } .g1 { --tagbg: #ebe8f7; --tagfg: #4b3f8c; }
+.g2 { --tagbg: #fdece3; --tagfg: #a0522d; } .g3 { --tagbg: #f7f0dc; --tagfg: #7a6326; }
+.g4 { --tagbg: #e4eff7; --tagfg: #2c5f86; } .g5 { --tagbg: #f6e6ef; --tagfg: #8c3a66; }
+.tag { display: inline-block; font-size: 12.5px; font-weight: 700; padding: 3px 10px; border-radius: 99px; background: var(--tagbg, #eee); color: var(--tagfg, var(--muted)); white-space: nowrap; vertical-align: middle; }
+.tag.all { --tagbg: #efede8; --tagfg: #5a554c; } .tag.warn { --tagbg: #f7f0dc; --tagfg: #7a6326; }
+
+/* ---------- sign-in split screen ---------- */
+body.bare { background: var(--paper); }
+.auth { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); min-height: 100vh; }
+.auth-art { position: relative; background: var(--ink) radial-gradient(110% 90% at 0% 100%, #3a2c12 0%, var(--ink) 60%); color: #fff; padding: clamp(24px, 4vw, 56px); display: flex; flex-direction: column; justify-content: space-between; gap: 32px; overflow: hidden; }
+.auth-art h1 { color: #fff; font-size: clamp(36px, 4.6vw, 56px); margin-bottom: 16px; }
+.lede { font-size: 17px; color: #d9d3c6; max-width: 46ch; margin: 0; }
+.auth-art .flag { position: absolute; right: -10px; top: 18%; width: min(34%, 220px); height: auto; opacity: .9; }
+.auth-art > div { max-width: 440px; position: relative; z-index: 1; padding-bottom: 8px; }
+.auth-form { display: flex; flex-direction: column; justify-content: center; padding: clamp(24px, 5vw, 72px); max-width: 560px; width: 100%; margin: 0 auto; }
+.auth-form h2 { font-size: 32px; }
+.switch { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--line); } .switch a { font-weight: 700; }
+
+/* ---------- schedule ---------- */
+.sched { max-width: 1320px; margin: 0 auto; padding: 24px max(3vw, 16px) 10px; }
+.sched-head { display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 16px; }
+.month { display: flex; align-items: center; gap: 10px; }
+.month h1 { margin: 0; min-width: 6.4em; text-align: center; font-size: clamp(26px, 3.4vw, 36px); }
+.month h1 span { color: var(--gold); font-weight: 700; }
+.arrow { width: 44px; height: 44px; border-radius: 50%; border: 1.5px solid var(--line); background: #fff; display: grid; place-items: center; font-size: 22px; text-decoration: none; color: var(--ink); line-height: 1; padding-bottom: 3px; }
+.arrow:hover { border-color: var(--gold); }
+.filters { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 4px; }
+.f { display: inline-flex; align-items: center; min-height: 38px; border: 1.5px solid var(--line); background: #fff; border-radius: 99px; padding: 0 14px; font: 600 14px var(--font); text-decoration: none; color: var(--ink); }
+.f:hover { border-color: var(--gold); } .f.on { background: var(--ink); color: var(--gold-2); border-color: var(--ink); }
+.sched-body { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; align-items: start; }
+.cal { background: #fff; border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; }
+.grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.dow { padding: 10px; font-size: 12.5px; font-weight: 700; color: var(--muted); background: #faf9f6; border-bottom: 1px solid var(--line); }
+.cell { min-height: 118px; padding: 8px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 5px; }
+.cell:nth-child(7n) { border-right: 0; }
+.cell.blank { background: #fbfaf8; }
+.cell.gone { background: #fbfaf8; } .cell.gone .dnum { color: #b5afa5; }
+.dnum { font-size: 13px; font-weight: 700; color: var(--muted); width: 26px; height: 26px; display: grid; place-items: center; border-radius: 50%; }
+.cell.today .dnum { background: var(--ink); color: var(--gold-2); }
+.chip-s { display: block; text-decoration: none; color: var(--ink); background: var(--gold-bg); border: 1px solid #ebe1c8; border-left: 4px solid var(--gold); border-radius: 8px; padding: 5px 7px; font-size: 12.5px; line-height: 1.3; transition: transform .1s, box-shadow .1s; }
+.chip-s:hover { transform: translateY(-1px); box-shadow: 0 3px 10px rgba(14,7,0,.1); }
+.chip-s .t { font-weight: 800; display: block; }
+.chip-s .n { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chip-s .m { display: flex; align-items: center; gap: 3px; color: var(--muted); font-weight: 600; margin-top: 1px; }
+.chip-s .m span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--tagfg); flex: none; }
+.chip-s.mine { background: var(--ink); border-color: var(--ink); border-left-color: var(--gold-2); color: #fff; }
+.chip-s.mine .m { color: var(--gold-2); }
+.chip-s.full { background: #f2f1ee; border-color: #e5e2dc; border-left-color: #c9c4ba; color: var(--muted); }
+.chip-s.past { opacity: .55; }
+.agenda { display: none; }
+.empty-note { text-align: center; color: var(--muted); padding: 14px; margin: 0; border-top: 1px solid var(--line); }
+.side .card { padding: 20px; }
+.howto ol { margin: 0; padding-left: 20px; } .howto li { margin-bottom: 6px; }
+.panel { position: relative; border-color: var(--gold); box-shadow: 0 10px 30px rgba(14,7,0,.08); }
+.panel .close { position: absolute; top: 10px; right: 12px; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%; text-decoration: none; font-size: 24px; color: var(--muted); }
+.panel .close:hover { background: var(--mist); }
+.pdate { font-weight: 700; color: var(--gold-d); margin: 0 0 4px; font-size: 14px; }
+.panel h2 { font-size: 24px; padding-right: 30px; }
+.ptime { font-weight: 700; color: var(--ink); margin: 0 0 10px; }
+.ptime span { font-weight: 500; color: var(--muted); } .ptime span::before { content: " · "; }
+.ptime.big { font-size: 17px; }
+.notes { font-size: 15px; background: var(--mist); border-radius: 10px; padding: 10px 12px; }
+.spots { display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; vertical-align: middle; }
+.spots .dots { display: inline-flex; gap: 4px; }
+.spots i { width: 13px; height: 13px; border-radius: 50%; border: 2px solid var(--gold); background: #fff; }
+.spots i.on { background: var(--gold); }
+.spots b { font-size: 14px; }
+.plabel { font-size: 14px; color: var(--muted); margin: 18px 0 8px; }
+.plist { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 8px; }
+.plist li { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 12px; }
+.plist li.in { border-color: var(--gold); background: var(--gold-bg); }
+.plist .pname { flex: 1; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; line-height: 1.2; }
+.plist form { margin: 0; }
+.avatar { width: 40px; height: 40px; border-radius: 50%; background: var(--ink); color: var(--gold-2); display: grid; place-items: center; font-weight: 800; font-size: 14px; flex: none; }
+.avatar.sm { width: 34px; height: 34px; font-size: 12.5px; }
+.pbtn { display: inline-flex; align-items: center; gap: 6px; min-height: 42px; padding: 0 14px; border-radius: 99px; border: 2px solid var(--gold); background: #fff; color: var(--gold-d); font: 800 15px var(--font); cursor: pointer; }
+.pbtn:hover { background: var(--gold-bg); }
+.pbtn span { font-size: 14px; }
+.pbtn.in { background: var(--gold); color: #fff; } .pbtn.in:hover { background: var(--gold-d); }
+.state { font-size: 13px; font-weight: 700; color: var(--muted); text-align: right; } .state.in { color: var(--ok); }
+
+/* ---------- family & admin lists ---------- */
+.player { display: flex; align-items: center; gap: 14px; padding: 14px 18px; border-bottom: 1px solid var(--line); }
+.player:last-child { border-bottom: 0; } .player .pname { flex: 1; } .player .pname small { display: block; color: var(--muted); }
+.player.off { opacity: .6; }
+.add summary { cursor: pointer; font-size: 16px; }
+.list { display: grid; gap: 12px; }
+.srow { display: grid; grid-template-columns: 74px minmax(0, 1fr) auto; gap: 18px; align-items: start; background: #fff; border: 1px solid var(--line); border-radius: var(--r); padding: 16px 18px; }
+.srow.draft { border-style: dashed; }
+.srow h3 { margin-bottom: 4px; } .srow p { margin-bottom: 8px; }
+.when { background: var(--ink); color: #fff; border-radius: 12px; text-align: center; padding: 9px 4px; line-height: 1.15; }
+.when span { display: block; font-size: 12.5px; color: var(--gold-2); font-weight: 600; }
+.when b { display: block; font-size: 26px; font-weight: 800; }
+.status { font-size: 12.5px; font-weight: 700; color: var(--muted); } .status.published { color: var(--ok); }
+.act { display: flex; flex-direction: column; gap: 8px; } .act form { margin: 0; } .act .btn { width: 100%; }
+.past summary { cursor: pointer; font-weight: 800; font-size: 20px; margin: 26px 0 12px; }
+table { width: 100%; border-collapse: collapse; }
+th { text-align: left; font-size: 12.5px; color: var(--muted); font-weight: 700; padding: 12px 16px; background: #faf9f6; border-bottom: 1px solid var(--line); }
+td { padding: 12px 16px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+tr:last-child td { border-bottom: 0; }
+.num { text-align: right; }
+tr.off td { color: var(--muted); background: #fbfbfa; }
+td form { margin: 0; }
+.gsel select { margin: 0; min-height: 38px; padding: 6px 10px; width: auto; font-size: 14.5px; }
+.acct + .acct { margin-top: 8px; }
+.toggle { display: inline-flex; align-items: center; gap: 10px; background: none; border: 0; padding: 6px 0; font: 700 14px var(--font); color: var(--muted); cursor: pointer; min-height: 40px; }
+.toggle span { width: 42px; height: 24px; border-radius: 99px; background: #d7d3ca; position: relative; transition: background .15s; flex: none; }
+.toggle span::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: transform .15s; box-shadow: 0 1px 2px rgba(0,0,0,.25); }
+.toggle.on { color: var(--ok); } .toggle.on span { background: var(--ok); } .toggle.on span::after { transform: translateX(18px); }
+.more summary { cursor: pointer; color: var(--gold-d); font-weight: 700; font-size: 13px; }
+.more form { margin-top: 6px; display: flex; gap: 6px; } .more input { min-height: 38px; margin: 0; width: 200px; font-size: 14px; }
+.search { display: flex; gap: 8px; flex-wrap: wrap; padding: 12px; }
+.search input { flex: 1 1 220px; margin: 0; } .search select { width: auto; margin: 0; }
+.add-to { padding: 18px 22px; }
+
+/* ---------- narrow screens ---------- */
+@media (max-width: 1000px) {
+  .sched-body { grid-template-columns: minmax(0, 1fr); }
+  .side { order: -1; } .side .card:not(.panel) { display: none; }
+}
+@media (max-width: 820px) {
+  .auth { grid-template-columns: minmax(0, 1fr); min-height: 0; }
+  .auth-art { min-height: 280px; } .auth-art .flag { width: 120px; top: auto; bottom: 0; } .auth-art > div { max-width: 70%; }
+  .grid { display: none; }
+  .agenda { display: block; }
+  .aday { display: grid; grid-template-columns: 58px minmax(0, 1fr); gap: 12px; padding: 12px; border-bottom: 1px solid var(--line); }
+  .aday:last-child { border-bottom: 0; } .aday.gone { display: none; }
+  .aday .when { padding: 7px 2px; align-self: start; } .aday .when b { font-size: 22px; }
+  .alist { display: grid; gap: 8px; }
+  .chip-s { font-size: 14.5px; padding: 9px 12px; }
+  .empty-note { border-top: 0; }
+}
+@media (max-width: 640px) {
+  .row2, .grid-form { grid-template-columns: minmax(0, 1fr); }
+  .srow { grid-template-columns: 60px minmax(0, 1fr); } .srow .act { grid-column: 1 / -1; flex-direction: row; flex-wrap: wrap; } .srow .act .btn { width: auto; }
+  .top { position: static; } .brand small { display: none; }
+  .month h1 { min-width: 0; }
+  .stack thead { display: none; }
+  .stack tr { display: grid; padding: 10px 16px; border-bottom: 1px solid var(--line); }
+  .stack td { display: flow-root; border: 0; padding: 4px 0; padding-inline-start: 7.5em; text-align: start; }
+  .stack td::before { content: attr(data-l); float: inline-start; width: 7em; margin-inline-start: -7.5em; color: var(--muted); font-size: 13px; }
+  .stack td[data-l=""] { padding-inline-start: 0; } .stack td[data-l=""]::before { display: none; }
+  .more input { width: 100%; }
+}
+.namefix { margin-top: 6px; display: flex; gap: 6px; flex-wrap: wrap; } .namefix input { width: 130px; min-height: 38px; margin: 0; font-size: 14px; }
+.pager { display: flex; align-items: center; justify-content: center; gap: 14px; flex-wrap: wrap; margin: 12px 0; font-size: 14px; color: var(--muted); font-weight: 600; }
+
+/* quick student search in the admin header */
+.qs { position: relative; flex: 1 1 280px; max-width: 420px; margin: 0; }
+.qs input { margin: 0; min-height: 40px; padding: 8px 14px 8px 38px; border-radius: 99px; border: 1.5px solid #3a3226; background: #1c160d url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23D1B772' stroke-width='2'%3E%3Ccircle cx='7' cy='7' r='5'/%3E%3Cpath d='M11 11l4 4'/%3E%3C/svg%3E") no-repeat 14px center; color: #fff; font-size: 15px; }
+.qs input::placeholder { color: #a79f8f; }
+.qs input:focus { border-color: var(--gold-2); box-shadow: 0 0 0 3px rgba(209,183,114,.25); }
+.qs-list { position: absolute; left: 0; right: 0; top: calc(100% + 6px); background: #fff; border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 16px 40px rgba(14,7,0,.18); overflow: hidden; z-index: 20; }
+.qs-item { display: block; padding: 10px 14px; text-decoration: none; color: var(--ink); border-bottom: 1px solid var(--line); }
+.qs-item b { display: block; font-size: 15px; }
+.qs-item span { display: block; font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.qs-item:hover, .qs-item.on { background: var(--gold-bg); }
+.qs-all { display: block; padding: 10px 14px; font-weight: 700; font-size: 14px; color: var(--gold-d); text-decoration: none; }
+.qs-empty { margin: 0; padding: 12px 14px; color: var(--muted); font-size: 14px; }
+.sname { text-decoration: none; } .sname:hover strong { text-decoration: underline; text-decoration-color: var(--gold); }
+
+/* student page */
+.shead { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
+.shead h1 { margin: 0 0 6px; } .shead p { margin: 0; } .sh-text { flex: 1; } .sh-toggle { margin: 0; }
+.avatar.lg { width: 64px; height: 64px; font-size: 22px; }
+.status-pill { display: inline-block; font-size: 12.5px; font-weight: 700; padding: 3px 10px; border-radius: 99px; background: #efede8; color: var(--muted); }
+.status-pill.on { background: #e6f1e9; color: var(--ok); }
+.sgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+.sgrid .card { margin: 0; } .sgrid h2 { font-size: 18px; margin-bottom: 14px; }
+.tight label { font-size: 13.5px; } .row2.tight .end { grid-column: 1 / -1; }
+.acctcard { padding: 12px 0; border-top: 1px solid var(--line); } .acctcard:first-of-type { border-top: 0; padding-top: 0; }
+.ae { margin: 0 0 4px; font-weight: 600; overflow-wrap: anywhere; }
+.slist { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.slist li { display: flex; align-items: center; gap: 12px; padding: 8px; border: 1px solid var(--line); border-radius: 12px; }
+.slist form { margin: 0; } .sinfo { flex: 1; display: flex; flex-direction: column; line-height: 1.3; }
+.when.sm { padding: 5px 2px; min-width: 50px; } .when.sm b { font-size: 18px; } .when.sm span { font-size: 11px; }
+@media (max-width: 900px) { .sgrid { grid-template-columns: minmax(0, 1fr); } .qs { order: 3; flex-basis: 100%; max-width: none; } }
+
+:root{--logo:url(https://slatedigitalweb.github.io/jordanyounggolf-site/img/logo-180.png)}.mono{background:#3f3f3f var(--logo) center/cover no-repeat;border:0;color:transparent;width:44px;height:44px;font-size:0}h1,h2,.auth-form h2,.brand b{font-family:var(--serif);font-weight:500;letter-spacing:.01em}.brand b{text-transform:uppercase;letter-spacing:.05em}.brand b{font-size:19px}.month h1{font-weight:500}.nav a.site{color:var(--gold-2);font-weight:600;white-space:nowrap}.nav a.site:hover{color:#fff}.auth-art .site{position:absolute;top:clamp(24px,4vw,56px);right:clamp(24px,4vw,56px);z-index:2;color:var(--gold-2);font:600 14px var(--font);text-decoration:none}.auth-art .site:hover{color:#fff}.auth-art .biglogo{display:block;background:var(--logo) center/contain no-repeat;aspect-ratio:1;height:auto;filter:drop-shadow(0 18px 40px rgba(0,0,0,.5))}.auth-art .biglogo{right:8%;top:16%}.golf .lg{width:50px;height:50px;border-radius:50%;background:var(--logo) center/cover no-repeat}
+@media (max-width:820px){.auth-art .site{position:static;align-self:flex-start;margin-top:-18px}}
+
+/* additions for the Apps Script version */
+.demo-bar{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:30;background:#fff;border:1px solid var(--line);border-radius:99px;box-shadow:0 10px 30px rgba(14,7,0,.16);padding:6px 6px 6px 16px;display:flex;align-items:center;gap:6px;font-size:13.5px;font-weight:600;max-width:calc(100% - 24px);flex-wrap:wrap;justify-content:center}
+.demo-bar button{border:1.5px solid var(--line);background:#fff;border-radius:99px;padding:7px 13px;font:700 13.5px var(--font);cursor:pointer;color:var(--ink)}
+.demo-bar button[aria-pressed=true]{background:var(--ink);color:var(--gold-2);border-color:var(--ink)}
+.cal button.chip-s{width:100%;text-align:left;cursor:pointer;font:inherit}
+.arrow{cursor:pointer;font-family:var(--font)}
+.f{cursor:pointer}
+.loading{padding:80px 20px;text-align:center;color:var(--muted)}
+.modal[hidden],.demo-bar[hidden]{display:none!important}
+.modal{position:fixed;inset:0;z-index:40;background:rgba(14,7,0,.5);display:grid;place-items:center;padding:16px}
+.modal .card{width:min(560px,100%);max-height:88vh;overflow:auto;margin:0}
+.modal .mail{border:1px solid var(--line);border-radius:12px;padding:16px;background:var(--mist);font-size:15px}
+.linkbox{display:flex;gap:8px;align-items:center;margin-top:8px}.linkbox input{margin:0;font-size:14px}
+.acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.acts .btn{min-height:34px;padding:4px 12px;font-size:13px}
+button.linkbtn{font-family:var(--font)}
+.top .nav a{cursor:pointer}
+.busy{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:rgba(245,244,241,.35);cursor:progress}.busy[hidden]{display:none!important}.golf{position:relative;width:100px;height:100px;border-radius:50%;background:var(--ink);box-shadow:0 14px 36px rgba(14,7,0,.3);display:grid;place-items:center}.golf .track{position:absolute;inset:16px;border-radius:50%;border:2px dashed rgba(209,183,114,.55)}.golf .cup{width:24px;height:14px;border-radius:50%;background:#000;box-shadow:0 0 0 2px var(--gold-2)}.golf .orbit{position:absolute;inset:16px;animation:golf-orbit 1.1s linear infinite}.golf .ball{position:absolute;top:-11px;left:50%;width:22px;height:22px;margin-left:-11px;filter:drop-shadow(0 2px 2px rgba(0,0,0,.45));animation:golf-roll 1.1s linear infinite}@keyframes golf-orbit{to{transform:rotate(360deg)}}@keyframes golf-roll{to{transform:rotate(720deg)}}@media (prefers-reduced-motion:reduce){.golf .orbit,.golf .ball{animation:golf-orbit 2.4s linear infinite!important}}.loading .golf{margin:0 auto 14px}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+</style>
+</head>
+<body>
+<div id="app"><div class="loading" role="status"><div class="golf" aria-hidden="true"><span class="track"></span><span class="lg"></span><span class="orbit"><svg class="ball" viewBox="0 0 20 20"><circle cx="10" cy="10" r="9" fill="#fff" stroke="#cfc8b8" stroke-width="1.2"/><circle cx="7" cy="7" r="1" fill="#ddd6c6"/><circle cx="11" cy="6" r="1" fill="#ddd6c6"/><circle cx="13" cy="10" r="1" fill="#ddd6c6"/><circle cx="8" cy="11" r="1" fill="#ddd6c6"/><circle cx="11" cy="13.5" r="1" fill="#ddd6c6"/></svg></span></div>Loading the schedule…</div></div>
+<div id="busy" class="busy" hidden role="status" aria-live="polite"><div class="golf" aria-hidden="true"><span class="track"></span><span class="lg"></span><span class="orbit"><svg class="ball" viewBox="0 0 20 20"><circle cx="10" cy="10" r="9" fill="#fff" stroke="#cfc8b8" stroke-width="1.2"/><circle cx="7" cy="7" r="1" fill="#ddd6c6"/><circle cx="11" cy="6" r="1" fill="#ddd6c6"/><circle cx="13" cy="10" r="1" fill="#ddd6c6"/><circle cx="8" cy="11" r="1" fill="#ddd6c6"/><circle cx="11" cy="13.5" r="1" fill="#ddd6c6"/></svg></span></div><span class="sr">Loading…</span></div>
+<div id="modal" class="modal" hidden><div class="card" id="mbox"></div></div>
+<div id="demobar" class="demo-bar" hidden></div>
+<script>
+/* ===== Team Training Portal core: the rules. Shared by Apps Script (Code.gs) and the demo page.
+   Same workflow as the Node/Render version: email + password accounts, temporary passwords that must be
+   changed, emailed reset links (single use, 60 minutes), family accounts with several players, admin login.
+   makeCore(env) where env = {
+     store: { all(table), insert(table,obj), update(table,id,patch), remove(table,pred) },
+     now(): { date:'YYYY-MM-DD', time:'HH:MM', ms:Number } in the coach's time zone,
+     cfg: { groups, self, allowSignup, requireApproval, publicSchedule },
+     mail(to, subject, html), resetLink(token), limited(key, max) -> true when over the limit,
+     hash(text) -> hex SHA-256, random(bytes) -> hex string, uid()
+   } */
+function makeCore(env) {
+  var S = env.store, C = env.cfg;
+  var SESSION_DAYS = 30, RESET_MIN = 60, MAX_SPOTS = 30;
+  var BANNED = ['password', 'password1', 'password123', '12345678', '123456789', 'qwerty123', 'golf1234', 'iloveyou'];
+  var WORDS = ['Birdie', 'Eagle', 'Fairway', 'Putter', 'Wedge', 'Green', 'Driver', 'Links', 'Albatross', 'Tee'];
+  function s(v, n) { return String(v == null ? '' : v).trim().slice(0, n || 200); }
+  function err(m) { throw new Error(m); }
+  function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function validEmail(e) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) && e.length <= 200; }
+  function list(v) { return String(v || '').split(',').map(function (x) { return x.trim(); }).filter(Boolean); }
+  function pick(g, allowed) { return (allowed || C.groups).indexOf(g) >= 0 ? g : ''; }
+  function on(v) { return v === true || v === 1 || v === '1' || v === 'TRUE' || v === 'true'; }
+  function eq(a, b) { return String(a) === String(b); }
+  function started(c) { var n = env.now(); return c.class_date < n.date || (c.class_date === n.date && c.start_time <= n.time); }
+  function eligible(p, c) { var g = list(c.groups); return !g.length || (!!p.grp && g.indexOf(p.grp) >= 0); }
+  function byId(t, id) { return S.all(t).filter(function (r) { return eq(r.id, id); })[0]; }
+  function taken(classId) { return S.all('Signups').filter(function (x) { return eq(x.class_id, classId); }).length; }
+  function playersOf(uid) { return S.all('Players').filter(function (p) { return eq(p.family_id, uid); }); }
+  function emailsOf(f) { return list(f.other_emails).map(function (x) { return x.toLowerCase(); }); }
+  // An email signs in to the account whose main email it is; otherwise to the one account that lists it as an extra email.
+  function userByEmail(e) {
+    if (!e) return null; var all = S.all('Families');
+    return all.filter(function (f) { return f.email === e; })[0] || all.filter(function (f) { return emailsOf(f).indexOf(e) >= 0; })[0] || null;
+  }
+  function cleanEmails(v, main) {
+    var seen = {}; return String(v || '').toLowerCase().split(/[;,\s]+/).filter(function (x) { if (!x || x === main || seen[x] || !validEmail(x)) return false; seen[x] = 1; return true; });
+  }
+
+  /* ---------- passwords (salted, stretched SHA-256) ---------- */
+  function hashPw(pw, salt) { salt = salt || env.random(16); var h = salt + '|' + pw; for (var i = 0; i < 2000; i++) h = env.hash(h + salt); return 'sha256x2000$' + salt + '$' + h; }
+  function checkPw(pw, stored) { if (!stored) { hashPw(pw, 'x'); return false; } var p = String(stored).split('$'); if (p[0] !== 'sha256x2000' || !p[1] || !p[2]) return false; return hashPw(pw, p[1]) === stored; }
+  function pwProblem(pw, email) {
+    if (typeof pw !== 'string' || pw.length < 8) return 'Use at least 8 characters.';
+    if (pw.length > 200) return 'That password is too long.';
+    if (BANNED.indexOf(pw.toLowerCase()) >= 0) return 'That password is too easy to guess. Pick something only you would know.';
+    if (email && pw.toLowerCase() === String(email).toLowerCase()) return "Your password can't be your email.";
+    return null;
+  }
+  function tempPw() { var n = parseInt(env.random(4), 16); return WORDS[n % 10] + '-' + (1000 + Math.floor(n / 10) % 9000) + '-' + WORDS[Math.floor(n / 100000) % 10]; }
+
+  /* ---------- sessions ---------- */
+  function startSession(uid) { var t = env.random(32), now = env.now().ms; S.remove('Sessions', function (x) { return Number(x.expires) < now; }); S.insert('Sessions', { id: env.hash(t), user_id: uid, expires: env.now().ms + SESSION_DAYS * 864e5 }); return t; }
+  function endAll(uid) { S.remove('Sessions', function (x) { return eq(x.user_id, uid); }); }
+  function who(session) {
+    if (!session || String(session).length < 32) return null;
+    var h = env.hash(session), row = S.all('Sessions').filter(function (x) { return x.id === h; })[0];
+    if (!row) return null;
+    if (Number(row.expires) < env.now().ms) { S.remove('Sessions', function (x) { return x.id === h; }); return null; }
+    var u = byId('Families', row.user_id);
+    if (!u || !on(u.active)) { S.remove('Sessions', function (x) { return x.id === h; }); return null; }
+    return u;
+  }
+  function need(session, admin) {
+    var u = who(session); if (!u) err('SIGNED_OUT');
+    if (on(u.must_change)) err('MUST_CHANGE');
+    if (admin && u.role !== 'admin') err('Not allowed');
+    return u;
+  }
+  function me(u) { return { first_name: u.first_name, last_name: u.last_name, email: u.email, role: u.role || 'student', must_change: on(u.must_change) ? 1 : 0 }; }
+
+  /* ---------- helpers ---------- */
+  function syncAccounts(playerId) {
+    var p = byId('Players', playerId); if (!p) return;
+    var u = byId('Families', p.family_id); if (!u || u.role === 'admin') return;
+    var ps = playersOf(u.id), act = !ps.length || ps.some(function (x) { return on(x.active); });
+    S.update('Families', u.id, { active: act ? 1 : 0 }); if (!act) endAll(u.id);
+  }
+  function addPlayerRow(uid, first, last, grp, active, notes) {
+    var p = { id: env.uid(), family_id: uid, first_name: first, last_name: last, grp: grp || '', active: active ? 1 : 0, notes: notes || '', created: env.now().date };
+    S.insert('Players', p); return p;
+  }
+  function join(classId, playerId, by, admin) {
+    var c = byId('Classes', classId), p = byId('Players', playerId);
+    if (!c || !p) return 'closed';
+    if (!admin && (c.status !== 'published' || started(c))) return 'closed';
+    if (!admin && !on(p.active)) return 'inactive';
+    if (!admin && !eligible(p, c)) return 'wronggroup';
+    if (S.all('Signups').some(function (x) { return eq(x.class_id, classId) && eq(x.player_id, playerId); })) return 'alreadyin';
+    if (taken(classId) >= Number(c.spots)) return 'full';
+    S.insert('Signups', { class_id: c.id, player_id: p.id, added_by: by, created: env.now().date + ' ' + env.now().time });
+    return 'joined';
+  }
+  function withCounts(rows) {
+    var counts = {}; S.all('Signups').forEach(function (x) { counts[x.class_id] = (counts[x.class_id] || 0) + 1; });
+    return rows.map(function (c) {
+      return { id: c.id, title: c.title, class_date: c.class_date, start_time: c.start_time, end_time: c.end_time, spots: Number(c.spots) || 0, groups: c.groups || '',
+        location: c.location || '', notes: c.notes || '', status: c.status, taken: counts[c.id] || 0, past: started(c) };
+    });
+  }
+  function published() { return S.all('Classes').filter(function (c) { return c.status === 'published'; }); }
+  function readClass(b) {
+    var c = { title: s(b.title, 120), class_date: s(b.class_date, 10), start_time: s(b.start_time, 5), end_time: s(b.end_time, 5), spots: Number(b.spots),
+      groups: list(b.groups).filter(function (g) { return C.groups.indexOf(g) >= 0; }).join(','), location: s(b.location, 120), notes: s(b.notes, 1000), status: b.status === 'draft' ? 'draft' : 'published' };
+    if (!c.title) err('Give the session a name.');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(c.class_date)) err('Pick a date.');
+    if (!/^\d{2}:\d{2}$/.test(c.start_time) || !/^\d{2}:\d{2}$/.test(c.end_time)) err('Pick a start and end time.');
+    if (c.end_time <= c.start_time) err('The end time has to be after the start time.');
+    if (!(c.spots >= 1 && c.spots <= MAX_SPOTS && c.spots % 1 === 0)) err('Spots must be between 1 and ' + MAX_SPOTS + '.');
+    return c;
+  }
+  function sendReset(u, to) {
+    var t = env.random(32);
+    S.remove('Resets', function (x) { return eq(x.user_id, u.id) || Number(x.expires) < env.now().ms; });
+    S.insert('Resets', { id: env.hash(t), user_id: u.id, expires: env.now().ms + RESET_MIN * 60e3 });
+    var link = env.resetLink(t);
+    env.mail(to || u.email, 'Reset your Team Training Portal password',
+      '<p>Hi ' + esc(u.first_name) + ',</p><p>We got a request to reset the password for your Team Training Portal account (' + esc(u.email) + '). Tap the button to choose a new one.</p>' +
+      '<p><a href="' + esc(link) + '" style="display:inline-block;background:#A29061;color:#ffffff;text-decoration:none;font-weight:bold;font-size:15px;padding:13px 24px;border-radius:10px">Choose a new password</a></p>' +
+      '<p style="font-size:13px;color:#6f6a62">This link works once and expires in ' + RESET_MIN + ' minutes. If you didn\'t ask for it, ignore this email and your password won\'t change.</p>' +
+      '<p style="font-size:12px;color:#6f6a62;word-break:break-all">Button not working? Copy this link: ' + esc(link) + '</p>');
+  }
+  var INVITE_DAYS = 14;
+  function sendInvite(u, playerFirst, cls) {
+    var t = env.random(32);
+    S.remove('Resets', function (x) { return eq(x.user_id, u.id) || Number(x.expires) < env.now().ms; });
+    S.insert('Resets', { id: env.hash(t), user_id: u.id, expires: env.now().ms + INVITE_DAYS * 864e5 });
+    var link = env.resetLink(t) + '&welcome=1', forKid = playerFirst && playerFirst.toLowerCase() !== String(u.first_name).toLowerCase();
+    env.mail(u.email, 'Jordan Young Golf: create your Team Training Portal account',
+      '<p>Hi ' + esc(u.first_name) + ',</p><p>Jordan Young added ' + (forKid ? esc(playerFirst) : 'you') + ' to the Team Training Portal, where you can see the training calendar and sign up for sessions' + (cls ? '. ' + (forKid ? esc(playerFirst) + ' is' : 'You\u2019re') + ' already on the roster for <b>' + esc(cls) + '</b>.' : '.') + '</p>' +
+      '<p>Tap the button to choose your password and finish setting up your account. You\u2019ll sign in with <b>' + esc(u.email) + '</b>.</p>' +
+      '<p><a href="' + esc(link) + '" style="display:inline-block;background:#A29061;color:#ffffff;text-decoration:none;font-weight:bold;font-size:15px;padding:13px 24px;border-radius:10px">Create my account</a></p>' +
+      '<p style="font-size:13px;color:#6f6a62">This link works once and expires in ' + INVITE_DAYS + ' days. After that, use \u201cForgot password\u201d on the sign-in page.</p>' +
+      '<p style="font-size:12px;color:#6f6a62;word-break:break-all">Button not working? Copy this link: ' + esc(link) + '</p>');
+  }
+  function validReset(t) {
+    if (!/^[a-f0-9]{64}$/.test(t || '')) return null;
+    var h = env.hash(t), r = S.all('Resets').filter(function (x) { return x.id === h; })[0];
+    if (!r || Number(r.expires) < env.now().ms) return null;
+    var u = byId('Families', r.user_id); return u && on(u.active) ? u : null;
+  }
+  function addStudent(v) {
+    var first = s(v.first_name, 60), last = s(v.last_name, 60), rawG = s(v.grp, 40), grp = pick(rawG) || pick(C.groups.filter(function (g) { return g.toLowerCase() === rawG.toLowerCase(); })[0]);
+    var email = s(v.email).toLowerCase(), active = v.active === false ? 0 : 1, notes = s(v.notes, 500);
+    if (!first || !last) return { error: 'Enter the student\u2019s first and last name.' };
+    if (rawG && !grp) return { error: 'Unknown group "' + rawG + '". Use ' + C.groups.join(', ') + ' or leave it blank.' };
+    if (!grp && !v.allowNoGroup) return { error: 'Pick a group (' + C.groups.join(', ') + ').' };
+    if (!validEmail(email)) return { error: 'Enter a valid email address.' };
+    var others = cleanEmails(v.other_emails, email);
+    var acct = S.all('Families').filter(function (f) { return f.email === email; })[0];
+    if (acct) {
+      if (playersOf(acct.id).some(function (p) { return p.first_name.toLowerCase() === first.toLowerCase() && p.last_name.toLowerCase() === last.toLowerCase(); }))
+        return { error: first + ' ' + last + ' is already on the account ' + email + '.' };
+      var patch = {}, merged = emailsOf(acct).concat(others.filter(function (x) { return emailsOf(acct).indexOf(x) < 0; }));
+      if (merged.length !== emailsOf(acct).length) patch.other_emails = merged.join(',');
+      if (!acct.phone && v.phone) patch.phone = s(v.phone, 40);
+      if (patch.other_emails || patch.phone) S.update('Families', acct.id, patch);
+      var pl = addPlayerRow(acct.id, first, last, grp, active, notes); syncAccounts(pl.id);
+      return { linked: true, inactive: !active, playerId: pl.id, familyId: acct.id };
+    }
+    var u = { id: env.uid(), email: email, other_emails: others.join(','), first_name: first, last_name: last, phone: s(v.phone, 40), role: 'student', active: active, created: env.now().date };
+    if (v.noPassword || v.invite) { u.password_hash = ''; u.must_change = 0; }
+    else {
+      var temp = s(v.temp, 200), pw = active ? (temp || tempPw()) : env.random(18);
+      var prob = pwProblem(pw, email); if (prob) return { error: 'Temporary password: ' + prob };
+      u.password_hash = hashPw(pw); u.must_change = 1; if (active) u._temp = pw;
+    }
+ var t = u._temp; delete u._temp;
+    S.insert('Families', u);
+    var p = addPlayerRow(u.id, first, last, grp, active, notes);
+    if (v.invite && active) return { invited: true, inviteTo: email, playerId: p.id, familyId: u.id, _user: u };
+    return t ? { tempPw: t, playerId: p.id, familyId: u.id } : { created: true, inactive: !active, playerId: p.id, familyId: u.id };
+  }
+  function pubCfg() { return { groups: C.groups, self: C.self, allowSignup: !!C.allowSignup, requireApproval: !!C.requireApproval, publicSchedule: !!C.publicSchedule }; }
+
+  return {
+    /* ---------- first admin account (run by setup) ---------- */
+    ensureAdmin: function (email, pw, mustChange) {
+      email = s(email).toLowerCase(); if (!validEmail(email)) err('Set ADMIN_EMAIL to a real address.');
+      if (userByEmail(email)) return 'exists';
+      var prob = pwProblem(pw, email); if (prob) err('ADMIN_PASSWORD not accepted: ' + prob);
+      S.insert('Families', { id: env.uid(), email: email, first_name: 'Jordan', last_name: 'Young', phone: '', password_hash: hashPw(pw), role: 'admin', active: 1, must_change: mustChange ? 1 : 0, created: env.now().date });
+      return 'created';
+    },
+    /* ---------- signed out ---------- */
+    publicView: function () { return { classes: C.publicSchedule ? withCounts(published()) : [], hidden: !C.publicSchedule, cfg: pubCfg() }; },
+    login: function (email, pw) {
+      email = s(email).toLowerCase();
+      if (env.limited('login:' + email, 8, true)) err('Too many tries. Wait 15 minutes, or ask Jordan to reset your password.');
+      var u = userByEmail(email);
+      var ok = checkPw(String(pw || ''), u ? u.password_hash : hashPw('x')) && !!u;
+      if (!ok) { env.limited('login:' + email, 8); err("That email and password don't match. Check for typos and try again."); }
+      if (!on(u.active)) err("Your account isn't active right now. Contact Jordan to turn it on.");
+      return { session: startSession(u.id), me: me(u) };
+    },
+    logout: function (session) { if (session) { var h = env.hash(session); S.remove('Sessions', function (x) { return x.id === h; }); } return 'ok'; },
+    signup: function (b) {
+      if (!C.allowSignup) err('New accounts are added by Jordan. Email him to join.');
+      var v = { first_name: s(b.first_name, 60), last_name: s(b.last_name, 60), email: s(b.email).toLowerCase(), phone: s(b.phone, 40), who: b.who === 'child' ? 'child' : 'me',
+        p_first: s(b.p_first, 60), p_last: s(b.p_last, 60), grp: pick(b.grp, C.self) };
+      if (!v.first_name || !v.last_name) err('Please enter your first and last name.');
+      if (!validEmail(v.email)) err('Please enter a valid email address.');
+      if (v.who === 'child' && (!v.p_first || !v.p_last)) err("Please enter the player's first and last name.");
+      if (!v.grp) err('Please choose a group for the player.');
+      var prob = pwProblem(b.password, v.email); if (prob) err(prob);
+      if (env.limited('signup', 20)) err('Too many accounts created right now. Try again later.');
+      if (userByEmail(v.email)) err('An account with that email already exists. Try signing in instead.');
+      var u = { id: env.uid(), email: v.email, first_name: v.first_name, last_name: v.last_name, phone: v.phone, password_hash: hashPw(b.password), role: 'student',
+        active: C.requireApproval ? 0 : 1, must_change: 0, created: env.now().date };
+      S.insert('Families', u);
+      addPlayerRow(u.id, v.who === 'child' ? v.p_first : v.first_name, v.who === 'child' ? v.p_last : v.last_name, v.grp, !C.requireApproval);
+      if (C.requireApproval) return { pending: true };
+      return { session: startSession(u.id), me: me(u) };
+    },
+    forgot: function (email) {
+      email = s(email).toLowerCase(); if (!validEmail(email)) err('Please enter the email you sign in with.');
+      if (!env.limited('forgot:' + email, 8)) { var u = userByEmail(email); if (u && on(u.active)) sendReset(u, email); }
+      return 'sent'; // same answer whether or not the email has an account
+    },
+    resetCheck: function (t) { var u = validReset(t); return u ? { email: u.email } : { expired: true }; },
+    resetPassword: function (t, pw) {
+      var u = validReset(t); if (!u) err('EXPIRED');
+      var prob = pwProblem(pw, u.email); if (prob) err(prob);
+      S.update('Families', u.id, { password_hash: hashPw(pw), must_change: 0 });
+      S.remove('Resets', function (x) { return eq(x.user_id, u.id); }); endAll(u.id);
+      return { session: startSession(u.id), me: me(byId('Families', u.id)) };
+    },
+    /* ---------- signed in ---------- */
+    whoami: function (session) { var u = who(session); return u ? me(u) : null; },
+    changePassword: function (session, current, pw) {
+      var u = who(session); if (!u) err('SIGNED_OUT');
+      var forced = on(u.must_change);
+      if (!forced && !checkPw(String(current || ''), u.password_hash)) err('Your current password is not right.');
+      var prob = pwProblem(pw, u.email); if (prob) err(prob);
+      if (checkPw(pw, u.password_hash)) err('Pick a password different from the one you have now.');
+      S.update('Families', u.id, { password_hash: hashPw(pw), must_change: 0 }); endAll(u.id);
+      return { session: startSession(u.id), me: me(byId('Families', u.id)) };
+    },
+    familyView: function (session) {
+      var u = need(session), ps = playersOf(u.id).map(function (p) { return { id: p.id, first_name: p.first_name, last_name: p.last_name, grp: p.grp, active: on(p.active) ? 1 : 0 }; });
+      var ids = ps.map(function (p) { return String(p.id); }), mine = {};
+      S.all('Signups').forEach(function (x) { if (ids.indexOf(String(x.player_id)) >= 0) (mine[x.class_id] = mine[x.class_id] || []).push(String(x.player_id)); });
+      var cls = withCounts(published()).map(function (c) { c.mine = mine[c.id] || []; return c; });
+      return { me: me(u), players: ps, classes: cls, cfg: pubCfg() };
+    },
+    familyJoin: function (session, classId, playerId) {
+      var u = need(session); if (!playersOf(u.id).some(function (p) { return eq(p.id, playerId); })) return 'closed';
+      return join(classId, playerId, u.id, false);
+    },
+    familyLeave: function (session, classId, playerId) {
+      var u = need(session), c = byId('Classes', classId);
+      if (!c || started(c) || !playersOf(u.id).some(function (p) { return eq(p.id, playerId); })) return 'closed';
+      S.remove('Signups', function (x) { return eq(x.class_id, classId) && eq(x.player_id, playerId); }); return 'left';
+    },
+    familyAddPlayer: function (session, b) {
+      var u = need(session), first = s(b.first_name, 60), last = s(b.last_name, 60), grp = pick(b.grp, C.self);
+      if (!first || !last || !grp) err('Enter the player’s first and last name and pick a group.');
+      if (playersOf(u.id).length >= 10) err('That’s the most players one account can have. Ask Jordan for help.');
+      addPlayerRow(u.id, first, last, grp, !C.requireApproval); return C.requireApproval ? 'playerpending' : 'playeradded';
+    },
+    /* ---------- admin ---------- */
+    adminLoad: function (session) {
+      var u = need(session, true);
+      return { me: me(u), families: S.all('Families').filter(function (f) { return f.role !== 'admin'; }).map(function (f) { return { id: f.id, email: f.email, other_emails: f.other_emails || '', first_name: f.first_name, last_name: f.last_name, phone: f.phone, active: on(f.active) ? 1 : 0, must_change: on(f.must_change) ? 1 : 0, has_pw: f.password_hash ? 1 : 0 }; }),
+        players: S.all('Players').map(function (p) { return { id: p.id, family_id: p.family_id, first_name: p.first_name, last_name: p.last_name, grp: p.grp || '', active: on(p.active) ? 1 : 0, notes: p.notes || '', created: p.created }; }),
+        classes: withCounts(S.all('Classes')), templates: S.all('Templates'), signups: S.all('Signups').map(function (x) { return { class_id: x.class_id, player_id: x.player_id }; }), cfg: pubCfg(), today: env.now() };
+    },
+    saveClass: function (session, b) {
+      need(session, true); var c = readClass(b);
+      if (b.id) { if (!byId('Classes', b.id)) err('That session was deleted.'); var t = taken(b.id); if (c.spots < t) err(t + ' players are already signed up. Remove some from the roster before lowering spots to ' + c.spots + '.'); S.update('Classes', b.id, c); }
+      else { c.id = env.uid(); c.created = env.now().date; S.insert('Classes', c); }
+      if (b.save_template) { S.insert('Templates', { id: env.uid(), name: s(b.template_name, 80) || c.title, title: c.title, start_time: c.start_time, end_time: c.end_time, spots: c.spots, groups: c.groups, location: c.location, notes: c.notes }); return 'tplsaved'; }
+      return b.id ? 'updated' : 'created';
+    },
+    publishClass: function (session, id) { need(session, true); S.update('Classes', id, { status: 'published' }); return 'updated'; },
+    deleteClass: function (session, id) { need(session, true); S.remove('Signups', function (x) { return eq(x.class_id, id); }); S.remove('Classes', function (c) { return eq(c.id, id); }); return 'deleted'; },
+    deleteTemplate: function (session, id) { need(session, true); S.remove('Templates', function (t) { return eq(t.id, id); }); return 'tpldeleted'; },
+    rosterAdd: function (session, classId, playerId) { var u = need(session, true), r = join(classId, playerId, u.id, true); return r === 'joined' ? 'added' : r; },
+    rosterRemove: function (session, classId, playerId) { need(session, true); S.remove('Signups', function (x) { return eq(x.class_id, classId) && eq(x.player_id, playerId); }); return 'removed'; },
+    addStudent: function (session, v) {
+      var me_ = need(session, true), c = v.class_id ? byId('Classes', v.class_id) : null;
+      if (v.class_id && !c) err('That session was deleted.');
+      if (c && taken(c.id) >= Number(c.spots)) err('This session is full.');
+      var r = addStudent(v); if (r.error) err(r.error);
+      if (c) r.joined = join(c.id, r.playerId, me_.id, true);
+      if (r._user) { sendInvite(r._user, s(v.first_name, 60), c ? c.title + ' (' + c.class_date + ')' : ''); delete r._user; }
+      return r;
+    },
+    emailInvite: function (session, uid) {
+      need(session, true); var u = byId('Families', uid); if (!u || u.role === 'admin') err('Account not found.');
+      if (!on(u.active)) err(u.email + ' is inactive. Turn on one of their players first.');
+      var p = playersOf(u.id)[0]; sendInvite(u, p ? p.first_name : '', ''); return 'invitesent';
+    },
+    importRows: function (session, text, inactive, noPasswords) {
+      if (session !== '__setup__') need(session, true);
+      var lines = String(text || '').split(/\r?\n/).filter(function (l) { return l.trim(); }).slice(0, 6000), out = [];
+      lines.forEach(function (line) {
+        var c = (line.indexOf('\t') >= 0 ? line.split('\t') : line.split(',')).map(function (x) { return x.trim(); });
+        if (/^first/i.test(c[0]) && /email/i.test(line)) return;
+        var r = addStudent({ first_name: c[0], last_name: c[1], email: c[2], grp: c[3], phone: c[4], other_emails: c[5], notes: c[6], active: !inactive, allowNoGroup: true, noPassword: !!noPasswords });
+        out.push({ line: line, first: c[0] || '', last: c[1] || '', email: c[2] || '', grp: pick(c[3]) || '', error: r.error || '', tempPw: r.tempPw || '', created: !!r.created || !!r.tempPw, linked: !!r.linked, inactive: !!r.inactive, playerId: r.playerId || '', familyId: r.familyId || '' });
+      });
+      return out;
+    },
+    setActive: function (session, playerId, active) {
+      need(session, true); var p = byId('Players', playerId); if (!p) err('Student not found.');
+      var u = byId('Families', p.family_id), waiting = active && u && u.role !== 'admin' && !on(u.active) && on(u.must_change);
+      S.update('Players', playerId, { active: active ? 1 : 0 }); syncAccounts(playerId);
+      if (waiting && u.password_hash) { var t = tempPw(); S.update('Families', u.id, { password_hash: hashPw(t) }); return { msg: 'activatednew', tempPw: t, tempFor: u.email }; }
+      return { msg: active ? 'activated' : 'deactivated' };
+    },
+    setGroup: function (session, playerId, grp) { need(session, true); grp = pick(grp); if (grp) S.update('Players', playerId, { grp: grp }); return 'groupchanged'; },
+    renameStudent: function (session, playerId, first, last) { need(session, true); first = s(first, 60); last = s(last, 60); if (!first || !last) err('Enter a first and last name.'); S.update('Players', playerId, { first_name: first, last_name: last }); return 'namechanged'; },
+    setTempPassword: function (session, uid, temp) {
+      need(session, true); var u = byId('Families', uid); if (!u || u.role === 'admin') err('Account not found.');
+      var t = s(temp, 200) || tempPw(), prob = pwProblem(t, u.email); if (prob) err('Temporary password: ' + prob);
+      S.update('Families', uid, { password_hash: hashPw(t), must_change: 1 }); endAll(uid);
+      return { msg: 'pwreset', tempPw: t, tempFor: u.email };
+    },
+    emailReset: function (session, uid) {
+      need(session, true); var u = byId('Families', uid); if (!u || u.role === 'admin') err('Account not found.');
+      if (!on(u.active)) err(u.email + ' is inactive. Turn on one of their players first.');
+      sendReset(u); return 'resetsent';
+    }
+  };
+}
+if (typeof module !== 'undefined') module.exports = { makeCore: makeCore };
+
+</script>
+<script>
+{
+const BOOT = (typeof window !== "undefined" && window.JY_BOOT) || null;
+const GAS = !!(BOOT && typeof google !== "undefined" && google.script && google.script.run);
+const $ = (s, r = document) => r.querySelector(s);
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const APP = "Team Training Portal";
+const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+const DAYS = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+const MONO = '<span class="mono" aria-hidden="true"></span>';
+
+/* ---------- api: Apps Script server, or the same rules running in this page (demo) ---------- */
+let DEMO = null, ME = { session: "", me: null };
+const mode = () => !ME.me ? "public" : ME.me.role === "admin" ? "admin" : "family";
+const SKEY = "jy-ttp-session";
+function saveSession(x) { ME = { session: x.session, me: x.me }; try { localStorage.setItem(SKEY + (GAS ? "" : "-demo"), x.session); } catch (e) {} }
+function dropSession() { ME = { session: "", me: null }; try { localStorage.removeItem(SKEY + (GAS ? "" : "-demo")); } catch (e) {} }
+function storedSession() { try { return localStorage.getItem(SKEY + (GAS ? "" : "-demo")) || ""; } catch (e) { return ""; } }
+/*DEMO-START*/
+/* tiny synchronous SHA-256 for the demo (Apps Script uses Google's) */
+function sha256(str) {
+  const K = [], H = [], isP = n => { for (let f = 2; f * f <= n; f++) if (n % f === 0) return false; return true; }; let n = 2, i = 0;
+  while (i < 64) { if (isP(n)) { if (i < 8) H[i] = (Math.pow(n, 1 / 2) * 2 ** 32) | 0; K[i++] = (Math.pow(n, 1 / 3) * 2 ** 32) | 0; } n++; }
+  const b = new TextEncoder().encode(str), l = b.length, w = new Uint32Array(((l + 9 + 63) >> 6) << 4); for (let j = 0; j < l; j++) w[j >> 2] |= b[j] << (24 - (j % 4) * 8);
+  w[l >> 2] |= 0x80 << (24 - (l % 4) * 8); w[w.length - 1] = l * 8; const r = (x, y) => (x >>> y) | (x << (32 - y)); let h = H.slice();
+  for (let j = 0; j < w.length; j += 16) { const W = new Uint32Array(64); for (let t = 0; t < 64; t++) W[t] = t < 16 ? w[j + t] : (r(W[t - 2], 17) ^ r(W[t - 2], 19) ^ (W[t - 2] >>> 10)) + W[t - 7] + (r(W[t - 15], 7) ^ r(W[t - 15], 18) ^ (W[t - 15] >>> 3)) + W[t - 16];
+    let [a, bb, c, d, e, f, g, hh] = h; for (let t = 0; t < 64; t++) { const t1 = (hh + (r(e, 6) ^ r(e, 11) ^ r(e, 25)) + ((e & f) ^ (~e & g)) + K[t] + W[t]) | 0, t2 = ((r(a, 2) ^ r(a, 13) ^ r(a, 22)) + ((a & bb) ^ (a & c) ^ (bb & c))) | 0; hh = g; g = f; f = e; e = (d + t1) | 0; d = c; c = bb; bb = a; a = (t1 + t2) | 0; }
+    h = [a, bb, c, d, e, f, g, hh].map((x, k) => (x + h[k]) | 0); }
+  return h.map(x => (x >>> 0).toString(16).padStart(8, "0")).join("");
+}
+const DEMO_LOGINS = { admin: ["admin@jordanyounggolf.com", "Demo-Admin-2026"], miller: ["pat.miller@example.com", "Miller-Family-26"] };
+function demoEnv() {
+  const KEY = "jy-team-portal-demo-v2";
+  let T = null; try { T = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(T)); } catch (e) {} };
+  const tbl = n => (T[n] = T[n] || []), hits = {};
+  const env = {
+    store: { all: t => tbl(t).map(r => ({ ...r })), insert: (t, o) => { tbl(t).push({ ...o }); save(); },
+      update: (t, id, p) => { const r = tbl(t).find(x => String(x.id) === String(id)); if (r) Object.assign(r, p); save(); },
+      remove: (t, pred) => { T[t] = tbl(t).filter(r => !pred(r)); save(); } },
+    now: () => { const d = new Date(); return { date: ymd(d), time: String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"), ms: d.getTime() }; },
+    cfg: { groups: ["Junior","Adult","Mini","JrElite"], self: ["Adult","Junior","Mini"], allowSignup: true, requireApproval: false, publicSchedule: true },
+    mail: (to, subject, html) => setTimeout(() => mailPreview(to, subject, html), 60),
+    resetLink: t => "#reset=" + t,
+    limited: (k, max, peek) => { const n = hits[k] || 0; if (peek) return n >= max; hits[k] = n + 1; return n + 1 > max; },
+    hash: sha256,
+    random: n => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => b.toString(16).padStart(2, "0")).join(""),
+    uid: () => Math.random().toString(36).slice(2, 10)
+  };
+  env.reset = () => { T = {}; seed(); };
+  if (!T) { T = {}; seed(); }
+  function seed() {
+    const quiet = env.mail; env.mail = () => {}; const c = makeCore(env), d = n => { const x = new Date(); x.setDate(x.getDate() + n); return ymd(x); };
+    c.ensureAdmin(...DEMO_LOGINS.admin);
+    const A = c.login(...DEMO_LOGINS.admin).session;
+    const fam = (f, l, e, pw, kids) => { const r = c.signup({ first_name: f, last_name: l, email: e, password: pw, who: "child", p_first: kids[0][0], p_last: l, grp: kids[0][1] }); kids.slice(1).forEach(k => c.familyAddPlayer(r.session, { first_name: k[0], last_name: l, grp: k[1] })); };
+    fam("Pat", "Miller", DEMO_LOGINS.miller[0], DEMO_LOGINS.miller[1], [["Jamie", "Junior"], ["Sam", "Mini"]]);
+    fam("Lee", "Park", "lee.park@example.com", "Park-Golf-2026", [["Lee", "Adult"]]);
+    fam("Dana", "Cole", "dana.cole@example.com", "Cole-Swings-55", [["Ava", "Junior"]]);
+    c.importRows(A, "Ty, Cole, dana.cole@example.com, JrElite\nRiley, Grant, riley.grant@example.com, Junior", true);
+    [["Mini Golf Basics",2,"10:00","11:00",6,"Mini"],["Junior Range Day",4,"16:00","17:00",4,"Junior"],["JrElite Scoring",6,"15:00","17:00",4,"JrElite"],["Adult Short Game",9,"18:00","19:00",6,"Adult"],
+     ["Junior Putting",11,"16:00","17:00",2,"Junior"],["Mini Golf Basics",16,"10:00","11:00",6,"Mini"],["Adult Course Play",18,"17:00","19:00",4,"Adult"],["Open Practice",23,"12:00","14:00",8,""]]
+      .forEach(([title, n, st, en, spots, groups], i) => c.saveClass(A, { title, class_date: d(n), start_time: st, end_time: en, spots, groups, location: "Strategic Fox Clubhouse", notes: title === "Junior Putting" ? "Bring your putter. We'll finish with a putting game." : "", status: "published", save_template: i === 1, template_name: "Saturday junior clinic" }));
+    c.saveClass(A, { title: "Holiday Clinic (planning)", class_date: d(14), start_time: "13:00", end_time: "15:00", spots: 6, groups: "", status: "draft" });
+    const D = c.adminLoad(A), cls = t => D.classes.find(x => x.title === t).id, pl = f => D.players.find(x => x.first_name === f).id;
+    [["Junior Range Day","Jamie"],["Junior Putting","Ava"],["Junior Putting","Jamie"],["Adult Short Game","Lee"]].forEach(([t, f]) => c.rosterAdd(A, cls(t), pl(f)));
+    c.logout(A); T.Sessions = []; env.mail = quiet; save();
+  }
+  return env;
+}
+/*DEMO-END*/
+function ymd(d) { return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+const NO_SESSION = ["publicView", "login", "signup", "forgot", "resetCheck", "resetPassword"];
+// The server sends lists of records as { __k: keys, __r: rows }; turn them back into objects.
+function unpack(v) {
+  if (Array.isArray(v)) return v.map(unpack);
+  if (v && typeof v === "object") {
+    if (Array.isArray(v.__k) && Array.isArray(v.__r)) return v.__r.map(r => { const o = {}; v.__k.forEach((k, i) => { o[k] = r[i]; }); return o; });
+    const o = {}; for (const k in v) o[k] = unpack(v[k]); return o;
+  }
+  return v;
+}
+// A golf ball rolls round the cup while the page waits on the server, so every click shows it registered.
+// It appears after a short pause (quick replies don't flash) and blocks double clicks. Background refreshes stay quiet.
+let BUSY = 0, BUSY_T = null, QUIET = 0;
+function busy(p) {
+  if (QUIET || document.querySelector("#app > .loading")) return p; // the first-load ball is already showing
+  const el = document.getElementById("busy");
+  if (++BUSY === 1) BUSY_T = setTimeout(() => { if (el) el.hidden = false; }, 120);
+  const done = () => { if (--BUSY === 0) { clearTimeout(BUSY_T); if (el) el.hidden = true; } };
+  p.then(done, done);
+  return p;
+}
+function call(name, ...args) { return busy(callRaw(name, ...args)); }
+function callRaw(name, ...args) {
+  if (!NO_SESSION.includes(name)) args.unshift(ME.session);
+  const p = GAS ? new Promise((ok, no) => google.script.run.withSuccessHandler(r => ok(unpack(typeof r === "string" ? JSON.parse(r) : r))).withFailureHandler(e => no(new Error(String(e && e.message || e).replace(/^(Exception|Error):\s*/, "")))).api(name, args))
+    : new Promise((ok, no) => { try { ok(JSON.parse(JSON.stringify(DEMO.core[name](...args) ?? null))); } catch (e) { no(e); } });
+  return p.catch(e => {
+    if (e.message === "SIGNED_OUT") { dropSession(); ST.view = "signin"; ST.err = "Please sign in again."; }
+    if (e.message === "MUST_CHANGE") { ST.view = "password"; }
+    throw e;
+  });
+}
+
+/* ---------- formatting ---------- */
+function dateParts(s) { const [y, m, d] = s.split("-").map(Number); const dow = new Date(Date.UTC(y, m - 1, d)).getUTCDay(); return { y, m, d, dow, day: DAYS[dow], month: MONTHS[m - 1] }; }
+const fmtDate = s => { const p = dateParts(s); return `${p.day}, ${p.month} ${p.d}`; };
+function fmtTime(hm) { const [h, m] = hm.split(":").map(Number); return `${((h + 11) % 12) + 1}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`; }
+const fmtRange = c => `${fmtTime(c.start_time)} – ${fmtTime(c.end_time)}`;
+const groupList = c => String(c.groups || "").split(",").map(x => x.trim()).filter(Boolean);
+let CFG = { groups: ["Junior","Adult","Mini","JrElite"], self: ["Adult","Junior","Mini"], allowSignup: true };
+const gClass = g => `g${Math.max(CFG.groups.indexOf(g), 0) % 6}`;
+const tag = g => `<span class="tag ${gClass(g)}">${esc(g)}</span>`;
+const groupTags = c => { const g = groupList(c); return g.length ? g.map(tag).join(" ") : '<span class="tag all">All players</span>'; };
+const today = () => { const d = new Date(); return ymd(d); };
+const MESSAGES = { joined: "Added! You're on the list.", left: "Removed. That spot is open for someone else.", full: "Sorry, that session just filled up.", closed: "Sign-ups for that session have closed.",
+  wronggroup: "That session isn't open to this player's group.", inactive: "That player's account isn't active. Contact Jordan.", alreadyin: "That player is already in this session.",
+  created: "Session saved.", updated: "Changes saved.", deleted: "Session deleted.", tplsaved: "Session saved, and saved as a template too.", tpldeleted: "Template deleted.",
+  activated: "Turned on. This player can be signed up again.", deactivated: "Turned off. If this was the last active player on the account, that family's link stops working.", groupchanged: "Group updated.",
+  removed: "Player removed from the session.", added: "Player added to the session.", playeradded: "Player added to your account.", playerpending: "Player added. Jordan will turn them on shortly.",
+  studentadded: "Student added.", studentinvited: "Student added and emailed a link to create their account.", npinvited: "Player added to this session and emailed a link to create their account.", nplinked: "That email already had an account, so the player was added to it and to this session.", invitesent: "Invite emailed. The link lets them create a password and expires in 14 days.", linked: "Student added to the existing account with that email.", pwchanged: "Your password is updated.", namechanged: "Name updated.", pwreset: "Temporary password set.", resetsent: "Password reset link emailed. It works once and expires in 60 minutes.", activatednew: "Turned on. This family has never signed in, so here is a temporary password to send them." };
+const flash = (code, kind = "ok") => code && MESSAGES[code] ? `<p class="flash ${kind}" role="status">${esc(MESSAGES[code])}</p>` : "";
+const errBox = m => m ? `<p class="flash err" role="alert">${esc(m)}</p>` : "";
+const groupOptions = (sel, list = CFG.groups, blank = "Choose a group…") => `${blank ? `<option value="">${esc(blank)}</option>` : ""}${list.map(g => `<option ${g === sel ? "selected" : ""}>${esc(g)}</option>`).join("")}`;
+
+/* ---------- state + routing ---------- */
+const ST = { view: "schedule", month: today().slice(0, 7), filter: "", sel: null, data: null, msg: "", err: "", form: null, sub: "" };
+function go(view, extra = {}) { Object.assign(ST, { view, msg: "", err: "" }, extra); try { if (!GAS) history.replaceState(null, "", "#" + view); } catch (e) {} render(); scrollTo(0, 0); }
+async function load() {
+  if (mode() === "admin") ST.data = await call("adminLoad");
+  else if (mode() === "family") ST.data = await call("familyView");
+  else ST.data = await call("publicView");
+  if (ST.data.cfg) CFG = ST.data.cfg;
+  ST.loadedAt = Date.now();
+}
+// Moving between pages shows what's already loaded straight away, then refreshes in the background
+// and redraws when the new data arrives (unless you're typing in a box). Every change you make reloads right away.
+let refreshing = null;
+function refreshSoon() {
+  if (refreshing || Date.now() - (ST.loadedAt || 0) < 3000) return;
+  const view = ST.view, who = ME.session;
+  QUIET++; const quietLoad = load(); QUIET--;
+  refreshing = quietLoad.then(() => {
+    const typing = document.activeElement && document.activeElement.matches("input,textarea,select");
+    if (ST.view === view && ME.session === who && !typing && !document.querySelector("#modal:not([hidden])")) render();
+  }).catch(() => {}).finally(() => { refreshing = null; });
+}
+async function act(name, args, after) {
+  try { const r = await call(name, ...args); await load(); ST.err = ""; ST.temp = null; if (after) after(r); else { ST.msg = typeof r === "string" ? r : (r && r.msg) || ""; if (r && r.tempPw) ST.temp = r; } }
+  catch (e) { ST.msg = ""; ST.err = e.message || String(e); }
+  render();
+}
+
+/* ---------- layout ---------- */
+function layout(body, { bare = false } = {}) {
+  const link = (v, label) => `<a data-go="${v}" ${ST.view === v || (v === "a-sessions" && ST.view.startsWith("a-") && !["a-students","a-import","a-emails","a-student"].includes(ST.view)) || (v === "a-students" && ["a-students","a-import","a-emails","a-student"].includes(ST.view)) ? 'aria-current="page"' : ""}>${label}</a>`;
+  const nav = mode() === "admin" ? `<nav class="nav" aria-label="Main"><a class="site" href="https://slatedigitalweb.github.io/jordanyounggolf-site/" target="_top" rel="noopener">← Website</a>${link("schedule", "Schedule")}${link("a-sessions", "Sessions")}${link("a-students", "Students")}<a class="site" href="https://slatedigitalweb.github.io/jordanyounggolf-site/swing.html" target="_top" rel="noopener">Swing Room</a><button class="linkbtn" data-signout>Sign out</button></nav>`
+    : mode() === "family" ? `<nav class="nav" aria-label="Main"><a class="site" href="https://slatedigitalweb.github.io/jordanyounggolf-site/" target="_top" rel="noopener">← Website</a>${link("schedule", "Schedule")}${link("family", "My family")}<a class="site" href="https://slatedigitalweb.github.io/jordanyounggolf-site/swing.html" target="_top" rel="noopener">Swing Room</a><button class="linkbtn" data-signout>Sign out</button></nav>`
+    : `<nav class="nav" aria-label="Main"><a class="site" href="https://slatedigitalweb.github.io/jordanyounggolf-site/" target="_top" rel="noopener">← Website</a>${link("schedule", "Schedule")}<a class="btn small" data-go="signin">Sign in</a></nav>`;
+  const qs = mode() === "admin" ? `<div class="qs" role="search"><input type="search" id="qs-in" placeholder="Find a student by name, email or phone" aria-label="Find a student" autocomplete="off" role="combobox" aria-autocomplete="list" aria-controls="qs-list" aria-expanded="false"><div class="qs-list" id="qs-list" role="listbox" hidden></div></div>` : "";
+  return bare ? body : `<header class="top"><a class="brand" data-go="schedule">${MONO}<span><b>${APP}</b><small>Jordan Young Golf</small></span></a>${qs}${nav}</header><main>${body}</main><footer class="foot">${APP} · Jordan Young Golf</footer>`;
+}
+function authShell(inner) {
+  return `<div class="auth"><section class="auth-art"><a class="brand" data-go="schedule">${MONO}<span><b>${APP}</b><small>Jordan Young Golf</small></span></a><a class="site" href="https://slatedigitalweb.github.io/jordanyounggolf-site/" target="_top" rel="noopener">← Back to website</a>
+    <div><h1>Train together.<br>Get better faster.</h1><p class="lede">See every upcoming team session, tap ✚ to grab a spot, and manage the whole family from one account.</p></div>
+    <span class="flag biglogo" aria-hidden="true"></span>
+  </section><section class="auth-form">${inner}</section></div>`;
+}
+
+/* ---------- sign in / create account / passwords (same flow as the Node version) ---------- */
+const pwField = (name, auto, label = "Password", hint = "") => `<label>${label}${hint ? ` <span class="opt">${hint}</span>` : ""}<span class="pw"><input type="password" name="${name}" autocomplete="${auto}" required ${auto === "new-password" ? 'minlength="8"' : ""}><button type="button" class="show" aria-label="Show password">Show</button></span></label>`;
+function signinPage() {
+  return layout(authShell(`<h2>Sign in</h2><p class="muted">Use the email and password for your family's account.</p>${flash(ST.msg)}${errBox(ST.err)}
+    <form class="stack-form" data-form="login" novalidate><label>Email<input type="email" name="email" autocomplete="email" required value="${esc(ST.form?.email)}"></label>${pwField("password", "current-password")}<button class="btn">Sign in</button></form>
+    <p class="small"><a data-go="forgot">Forgot your password?</a></p>
+    <p class="muted small" style="margin-top:-6px">First time in the new portal? Click <b>Forgot your password?</b> and enter the email Jordan has for you to choose your password.</p>
+    ${CFG.allowSignup ? `<p class="switch">New to team training? <a data-go="signup">Create an account</a></p>` : ""}`), { bare: true });
+}
+function forgotPage() {
+  return layout(authShell(ST.sub === "sent" ? `<h2>Check your email</h2><p>If <b>${esc(ST.form?.email)}</b> has an active account, we just sent it a link to choose a new password. The link expires in 60 minutes.</p>
+    <p class="muted small">Nothing there after a few minutes? Check your spam or junk folder, make sure it's the email you sign in with, or contact Jordan.</p><p class="switch"><a data-go="signin">Back to sign in</a></p>`
+    : `<h2>Forgot your password?</h2><p class="muted">Enter the email you sign in with. We'll email you a link to choose a new password.</p>${errBox(ST.err)}
+    <form class="stack-form" data-form="forgot" novalidate><label>Email<input type="email" name="email" autocomplete="email" required value="${esc(ST.form?.email)}"></label><button class="btn">Email me a reset link</button></form><p class="switch"><a data-go="signin">Back to sign in</a></p>`), { bare: true });
+}
+function resetPage() {
+  return layout(authShell(ST.resetEmail ? `<h2>${ST.welcome ? "Create your account" : "Choose a new password"}</h2><p class="muted">${ST.welcome ? "Welcome to the Team Training Portal. You'll sign in with" : "For"} <b>${esc(ST.resetEmail)}</b></p>${errBox(ST.err)}
+    <form class="stack-form" data-form="reset" novalidate>${pwField("password", "new-password", ST.welcome ? "Choose a password" : "New password", "(at least 8 characters)")}<button class="btn">${ST.welcome ? "Create account and sign in" : "Save and sign in"}</button></form>`
+    : `<h2>This link has expired</h2><p class="muted">${ST.welcome ? "Invite links work once and expire after 14 days. Enter your email below and we'll send a fresh link." : "Reset links work once and only for 60 minutes. Ask for a new one and use the newest email."}</p><p><a class="btn" data-go="forgot">Send a new link</a></p><p class="switch"><a data-go="signin">Back to sign in</a></p>`), { bare: true });
+}
+function passwordPage() {
+  const forced = !!(ME.me && ME.me.must_change);
+  const body = `<h2>${forced ? "Choose your own password" : "Change password"}</h2><p class="muted">${forced ? "You signed in with a temporary password. Pick a new one only you know." : "Enter your current password, then your new one."}</p>${errBox(ST.err)}
+    <form class="stack-form" data-form="password" novalidate>${forced ? "" : pwField("current", "current-password", "Current password")}${pwField("password", "new-password", "New password", "(at least 8 characters)")}<button class="btn">Save password</button></form>`;
+  return forced ? layout(authShell(body), { bare: true }) : layout(`<div class="narrow"><div class="card">${body}</div></div>`);
+}
+function signupPage() {
+  const v = ST.form || {}, child = v.who === "child";
+  return layout(authShell(`
+    <h2>Create your account</h2><p class="muted">Takes a minute. You can add more family members after.</p>
+    ${errBox(ST.err)}
+    <form class="stack-form" data-form="signup" novalidate>
+      <div class="row2"><label>Your first name<input name="first_name" autocomplete="given-name" required value="${esc(v.first_name)}"></label><label>Your last name<input name="last_name" autocomplete="family-name" required value="${esc(v.last_name)}"></label></div>
+      <label>Email<input type="email" name="email" autocomplete="email" required value="${esc(v.email)}"></label>
+      <label>Mobile phone <span class="opt">(optional)</span><input type="tel" name="phone" autocomplete="tel" value="${esc(v.phone)}"></label>
+      ${pwField("password", "new-password", "Password", "(at least 8 characters)")}
+      <fieldset class="who"><legend>Who's training?</legend><label class="seg"><input type="radio" name="who" value="me" ${child ? "" : "checked"}><span>Me</span></label><label class="seg"><input type="radio" name="who" value="child" ${child ? "checked" : ""}><span>My child</span></label></fieldset>
+      <div class="row2 childname"><label>Player's first name<input name="p_first" value="${esc(v.p_first)}"></label><label>Player's last name<input name="p_last" value="${esc(v.p_last)}"></label></div>
+      <label>Group<select name="grp" required>${groupOptions(v.grp, CFG.self)}</select></label>
+      <button class="btn">Create account</button>
+    </form><p class="switch">Already have an account? <a data-go="signin">Sign in</a></p>`), { bare: true });
+}
+
+/* ---------- schedule ---------- */
+function spotsMeter(taken, spots) {
+  const left = Math.max(spots - taken, 0), dots = spots <= 12 ? `<span class="dots">${Array.from({ length: spots }, (_, i) => `<i class="${i < taken ? "on" : ""}"></i>`).join("")}</span>` : "";
+  return `<span class="spots" aria-label="${taken} of ${spots} spots taken">${dots}<b>${left === 0 ? "Full" : `${left} of ${spots} open`}</b></span>`;
+}
+const shift = (m, by) => { let [y, mm] = m.split("-").map(Number); mm += by; if (mm < 1) { mm = 12; y--; } if (mm > 12) { mm = 1; y++; } return `${y}-${String(mm).padStart(2, "0")}`; };
+function players() { return mode() === "family" ? ST.data.players : []; }
+function chip(c) {
+  const mine = (c.mine || []).map(id => players().find(p => String(p.id) === String(id))).filter(Boolean), full = c.taken >= c.spots;
+  const cls = ["chip-s", mine.length ? "mine" : "", full && !mine.length ? "full" : "", c.past ? "past" : ""].join(" ");
+  const st = mine.length ? `✓ ${mine.map(m => m.first_name).join(", ")}` : full ? "Full" : `${c.spots - c.taken} open`;
+  return `<button class="${cls}" data-sel="${esc(c.id)}"><span class="t">${esc(fmtTime(c.start_time))}</span><span class="n">${esc(c.title)}</span><span class="m">${groupList(c).map(x => `<i class="dot ${gClass(x)}" title="${esc(x)}"></i>`).join("")}<span>${esc(st)}</span></span></button>`;
+}
+function sessionPanel(c) {
+  const full = c.taken >= c.spots, ps = players(), mine = (c.mine || []).map(String);
+  const rows = ps.length ? ps.filter(p => p.active).map(p => {
+    const inn = mine.includes(String(p.id)), ok = !groupList(c).length || groupList(c).includes(p.grp); let a;
+    if (inn) a = c.past ? '<span class="state in">In</span>' : `<button class="pbtn in" data-leave="${esc(p.id)}" aria-label="Remove ${esc(p.first_name)}">✓<span>Remove</span></button>`;
+    else if (c.past) a = '<span class="state">Closed</span>'; else if (!ok) a = '<span class="state">Not in this group</span>'; else if (full) a = '<span class="state">Full</span>';
+    else a = `<button class="pbtn" data-join="${esc(p.id)}" aria-label="Add ${esc(p.first_name)}">✚<span>Add</span></button>`;
+    return `<li class="${inn ? "in" : ""}"><span class="avatar sm">${esc(p.first_name[0] || "")}${esc(p.last_name[0] || "")}</span><span class="pname"><b>${esc(p.first_name)} ${esc(p.last_name)}</b>${p.grp ? tag(p.grp) : ""}</span>${a}</li>`;
+  }).join("") : '<li class="muted">Add a player on the My family page to sign up.</li>';
+  const guest = mode() === "public";
+  return `<div class="panel card" id="session"><button class="close linkbtn" data-sel="" aria-label="Close" style="position:absolute;top:10px;right:12px;width:36px;height:36px;font-size:24px;color:var(--muted)">×</button>
+    <p class="pdate">${esc(fmtDate(c.class_date))}</p><h2>${esc(c.title)}</h2>
+    <p class="ptime">${esc(fmtRange(c))}${c.location ? `<span>${esc(c.location)}</span>` : ""}</p><p>${groupTags(c)}</p>
+    ${c.notes ? `<p class="notes">${esc(c.notes)}</p>` : ""}${spotsMeter(c.taken, c.spots)}
+    ${c.past ? '<p class="muted small">This session has started, so sign-ups are closed.</p>' : ""}
+    ${guest ? `<p style="margin:16px 0 0"><a class="btn" data-go="signin" style="width:100%">Sign in to add a player</a></p>` : mode() === "admin" ? `<p style="margin:16px 0 0"><a class="btn ghost" data-go="a-roster" data-id="${esc(c.id)}" style="width:100%">Open roster</a></p>` : `<h3 class="plabel">Your players</h3><ul class="plist">${rows}</ul>`}
+  </div>`;
+}
+function schedulePage() {
+  const all = (ST.data.classes || []).filter(c => c.status === "published");
+  if (ST.data.hidden) return layout(`<div class="narrow"><div class="card"><h2>Sign in to see the schedule</h2><p class="muted">The team schedule is for signed-in families.</p><a class="btn" data-go="signin">Sign in</a></div></div>`);
+  const month = ST.month, [y, m] = month.split("-").map(Number), t = today();
+  let shown = all.filter(c => c.class_date.startsWith(month)).sort((a, b) => (a.class_date + a.start_time).localeCompare(b.class_date + b.start_time));
+  if (ST.filter === "mine") shown = shown.filter(c => (c.mine || []).length); else if (ST.filter) shown = shown.filter(c => !groupList(c).length || groupList(c).includes(ST.filter));
+  const byDay = new Map(); shown.forEach(c => byDay.set(c.class_date, [...(byDay.get(c.class_date) || []), c]));
+  const first = (new Date(Date.UTC(y, m - 1, 1)).getUTCDay() + 6) % 7, /* weeks run Monday to Sunday */ days = new Date(Date.UTC(y, m, 0)).getUTCDate(), cells = [];
+  for (let i = 0; i < first; i++) cells.push('<div class="cell blank" aria-hidden="true"></div>');
+  for (let d = 1; d <= days; d++) { const k = `${month}-${String(d).padStart(2, "0")}`, l = byDay.get(k) || []; cells.push(`<div class="cell ${k === t ? "today" : ""} ${k < t ? "gone" : ""}"><span class="dnum">${d}</span>${l.map(chip).join("")}</div>`); }
+  while (cells.length % 7) cells.push('<div class="cell blank" aria-hidden="true"></div>');
+  const agenda = [...byDay.entries()].map(([k, l]) => { const p = dateParts(k); return `<div class="aday ${k < t ? "gone" : ""}"><div class="when"><span>${esc(p.day.slice(0, 3))}</span><b>${p.d}</b></div><div class="alist">${l.map(chip).join("")}</div></div>`; }).join("");
+  const filters = [["", "All"], ...CFG.groups.map(g => [g, g]), ...(mode() === "family" ? [["mine", "My sessions"]] : [])].map(([v, l]) => `<button class="f ${ST.filter === v ? "on" : ""}" data-filter="${esc(v)}">${esc(l)}</button>`).join("");
+  const sel = ST.sel && all.find(c => String(c.id) === String(ST.sel));
+  const side = sel ? sessionPanel(sel) : mode() === "public" ? `<div class="card howto"><h2>Want a spot?</h2><p class="muted">Sign in to add your players to any session with open spots.</p><p><a class="btn" data-go="signin" style="width:100%">Sign in</a></p>${CFG.allowSignup ? '<p class="small" style="margin:0">New to team training? <a data-go="signup">Create an account</a></p>' : ""}</div>`
+    : mode() === "admin" ? `<div class="card"><p class="muted small" style="margin:0">You're viewing the schedule the way families see it. Manage sessions under <a data-go="a-sessions">Sessions</a>.</p></div>`
+    : `<div class="card howto"><h2>How it works</h2><ol><li>Pick a session on the calendar.</li><li>Tap <b>✚ Add</b> next to each player who's coming.</li><li>Plans change? Tap <b>✓</b> to remove them. Spots open back up right away.</li></ol></div>
+       <div class="card"><h3 class="plabel">Your players</h3><ul class="plist">${players().map(p => `<li><span class="avatar sm">${esc(p.first_name[0] || "")}${esc(p.last_name[0] || "")}</span><span class="pname"><b>${esc(p.first_name)} ${esc(p.last_name)}</b>${p.grp ? tag(p.grp) : ""}</span></li>`).join("") || '<li class="muted">No players yet.</li>'}</ul><a class="small" data-go="family">Add a family member</a></div>`;
+  return layout(`<div class="sched">
+    <div class="sched-head"><div class="month"><button class="arrow" data-month="-1" aria-label="Previous month">‹</button><h1>${MONTHS[m - 1]} <span>${y}</span></h1><button class="arrow" data-month="1" aria-label="Next month">›</button>${month !== t.slice(0, 7) ? '<button class="f" data-month="0">Today</button>' : ""}</div><nav class="filters" aria-label="Filter sessions">${filters}</nav></div>
+    ${flash(ST.msg)}${ST.err ? errBox(ST.err) : ""}
+    <div class="sched-body"><section class="cal" aria-label="${MONTHS[m - 1]} ${y} calendar"><div class="grid">${["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].map(d => `<div class="dow">${d}</div>`).join("")}${cells.join("")}</div>
+      <div class="agenda">${agenda}</div>${shown.length ? "" : `<p class="empty-note">${ST.filter === "mine" ? "None of your players are in a session this month yet." : "No sessions posted for this month yet. Try the next month."}</p>`}</section>
+      <aside class="side">${side}</aside></div></div>`);
+}
+
+/* ---------- my family ---------- */
+function familyPage() {
+  const ps = ST.data.players, f = ST.data.me;
+  return layout(`<div class="narrow"><h1>My family</h1><p class="muted">Signed in as ${esc(f.email)}. Everyone below can be added to sessions from this account.</p>${flash(ST.msg)}${errBox(ST.err)}
+    <div class="card flush">${ps.length ? ps.map(p => `<div class="player ${p.active ? "" : "off"}"><span class="avatar">${esc(p.first_name[0] || "")}${esc(p.last_name[0] || "")}</span><span class="pname"><b>${esc(p.first_name)} ${esc(p.last_name)}</b>${p.active ? "" : "<small>Waiting for Jordan to turn on</small>"}</span>${p.grp ? tag(p.grp) : ""}</div>`).join("") : '<p class="pad muted">No players yet. Add one below.</p>'}</div>
+    <details class="card add" ${ST.err ? "open" : ""}><summary><b>Add a family member</b></summary>
+      <form class="grid-form" data-form="addplayer"><label>First name<input name="first_name" required></label><label>Last name<input name="last_name" required value="${esc(f.last_name)}"></label><label>Group<select name="grp" required>${groupOptions("", CFG.self)}</select></label><div class="end"><button class="btn">Add player</button></div></form>
+      <p class="muted small">Need a different group (like ${esc(CFG.groups.filter(g => !CFG.self.includes(g)).join(" or ") || "a special group")})? Ask Jordan.</p></details>
+    <p><a class="btn ghost" data-go="password">Change password</a></p></div>`);
+}
+
+/* ---------- admin: sessions ---------- */
+function adminRow(c) {
+  const p = dateParts(c.class_date);
+  return `<article class="srow ${c.status === "draft" ? "draft" : ""}"><div class="when"><span>${esc(p.day.slice(0, 3))}</span><b>${p.d}</b><span>${esc(p.month.slice(0, 3))}</span></div>
+    <div class="what"><p class="status ${c.status}">${c.status === "draft" ? "Draft · families can’t see it" : "Published"}</p><h3>${esc(c.title)}</h3><p class="ptime">${esc(fmtRange(c))}${c.location ? `<span>${esc(c.location)}</span>` : ""}</p><p>${groupTags(c)}</p>${spotsMeter(c.taken, c.spots)}</div>
+    <div class="act"><button class="btn ghost small" data-go="a-roster" data-id="${esc(c.id)}">Roster (${c.taken})</button><button class="btn ghost small" data-go="a-edit" data-id="${esc(c.id)}">Edit</button><button class="btn ghost small" data-go="a-new" data-copy="${esc(c.id)}">Duplicate</button>${c.status === "draft" ? `<button class="btn small" data-publish="${esc(c.id)}">Publish</button>` : ""}</div></article>`;
+}
+function adminSessions() {
+  const n = ST.data.today, isPast = c => c.class_date < n.date || (c.class_date === n.date && c.end_time <= n.time);
+  const all = ST.data.classes.slice().sort((a, b) => (a.class_date + a.start_time).localeCompare(b.class_date + b.start_time)), up = all.filter(c => !isPast(c)), past = all.filter(isPast).reverse(), tp = ST.data.templates;
+  return layout(`<div class="wrap"><div class="headrow"><div><h1>Sessions</h1><p class="muted">Save as a draft while you plan. Families only see published sessions.</p></div><button class="btn" data-go="a-new">✚ New session</button></div>${flash(ST.msg)}${errBox(ST.err)}
+    <h2 class="sec">Upcoming</h2>${up.length ? `<div class="list">${up.map(adminRow).join("")}</div>` : `<div class="empty card"><p>No upcoming sessions. <a data-go="a-new">Create one</a>.</p></div>`}
+    <h2 class="sec">Templates</h2>${tp.length ? `<div class="card flush"><table class="stack"><thead><tr><th>Template</th><th>Time</th><th>Groups</th><th class="num">Spots</th><th></th></tr></thead><tbody>${tp.map(t => `<tr><td data-l="Template"><strong>${esc(t.name)}</strong><br><span class="muted small">${esc(t.title)}${t.location ? " · " + esc(t.location) : ""}</span></td><td data-l="Time">${esc(fmtTime(t.start_time))} – ${esc(fmtTime(t.end_time))}</td><td data-l="Groups">${groupTags(t)}</td><td data-l="Spots" class="num">${esc(t.spots)}</td><td data-l=""><div class="btnrow"><button class="btn small" data-go="a-new" data-tpl="${esc(t.id)}">Use</button><button class="btn ghost small" data-deltpl="${esc(t.id)}">Delete</button></div></td></tr>`).join("")}</tbody></table></div>` : `<div class="empty card"><p class="muted">No templates yet. When you create a session, tick “Also save as a template” to reuse it.</p></div>`}
+    ${past.length ? `<details class="past"><summary>Past sessions (${past.length})</summary><div class="list">${past.map(adminRow).join("")}</div></details>` : ""}</div>`);
+}
+function timePicker(name, value, label) {
+  const [h24, m] = (value || "09:00").split(":").map(Number), h12 = ((h24 + 11) % 12) + 1, ap = h24 < 12 ? "AM" : "PM";
+  return `<fieldset class="time"><legend>${esc(label)}</legend><select name="${name}_h" aria-label="${esc(label)} hour">${Array.from({ length: 12 }, (_, i) => i + 1).map(h => `<option ${h === h12 ? "selected" : ""}>${h}</option>`).join("")}</select><span>:</span>
+    <select name="${name}_m" aria-label="${esc(label)} minutes">${Array.from({ length: 12 }, (_, i) => String(i * 5).padStart(2, "0")).map(mm => `<option ${Number(mm) === m ? "selected" : ""}>${mm}</option>`).join("")}</select>
+    <select name="${name}_ap" aria-label="${esc(label)} AM or PM"><option ${ap === "AM" ? "selected" : ""}>AM</option><option ${ap === "PM" ? "selected" : ""}>PM</option></select></fieldset>`;
+}
+function classForm() {
+  const c = ST.form || {}, editing = !!c.id, spots = Number(c.spots) || 4, chosen = groupList(c), tps = ST.data.templates;
+  return layout(`<div class="narrow"><p><a data-go="a-sessions" class="back">← All sessions</a></p><h1>${editing ? "Edit session" : "New session"}</h1>${errBox(ST.err)}
+    ${!editing && tps.length ? `<div class="card tpl-pick"><label>Start from a template<select data-usetpl><option value="">Choose…</option>${tps.map(t => `<option value="${esc(t.id)}">${esc(t.name)}</option>`).join("")}</select></label></div>` : ""}
+    <form class="card stack-form" data-form="class">
+      <label>Session name<input name="title" required maxlength="120" value="${esc(c.title)}" placeholder="e.g. Junior Short Game"></label>
+      <label>Date<input type="date" name="class_date" required value="${esc(c.class_date)}"></label>
+      <div class="row2">${timePicker("start", c.start_time || "09:00", "Start time")}${timePicker("end", c.end_time || "10:00", "End time")}</div>
+      <fieldset class="spotpick"><legend>Spots available</legend>${[2, 3, 4, 5, 6].map(n => `<label class="chip"><input type="radio" name="spots" value="${n}" ${spots === n ? "checked" : ""}><span>${n}</span></label>`).join("")}<label class="chip other">Other <input type="number" name="spots_other" min="1" max="30" value="${[2, 3, 4, 5, 6].includes(spots) ? "" : spots}" aria-label="Other number of spots"></label></fieldset>
+      <fieldset class="grpick"><legend>Who can join? <span class="opt">(none ticked = everyone)</span></legend>${CFG.groups.map(g => `<label class="gchip ${gClass(g)}"><input type="checkbox" name="groups" value="${esc(g)}" ${chosen.includes(g) ? "checked" : ""}><span>${esc(g)}</span></label>`).join("")}</fieldset>
+      <label>Location <span class="opt">(optional)</span><input name="location" maxlength="120" value="${esc(c.location)}" placeholder="e.g. Practice green"></label>
+      <label>Notes for families <span class="opt">(optional)</span><textarea name="notes" rows="3" maxlength="1000" placeholder="Focus of the session, what to bring">${esc(c.notes)}</textarea></label>
+      ${editing ? "" : `<label class="check"><input type="checkbox" name="save_template" value="1"> Also save as a template</label><label class="tplname">Template name<input name="template_name" maxlength="80" placeholder="e.g. Saturday junior clinic"></label>`}
+      <div class="btnrow"><button class="btn" name="status" value="published">${editing && c.status === "published" ? "Save changes" : "Publish"}</button><button class="btn ghost" name="status" value="draft">${editing && c.status === "published" ? "Unpublish (save as draft)" : "Save as draft"}</button></div>
+    </form>${editing ? `<div class="danger"><button class="linkbtn red" data-delclass="${esc(c.id)}">Delete session</button></div>` : ""}</div>`);
+}
+const nameOf = p => `${p.last_name}, ${p.first_name}`;
+function famOf(p) { return ST.data.families.find(f => String(f.id) === String(p.family_id)) || {}; }
+function rosterPage() {
+  const c = ST.data.classes.find(x => String(x.id) === String(ST.id)); if (!c) return layout(`<div class="narrow"><p>That session was deleted.</p><a data-go="a-sessions">← All sessions</a></div>`);
+  const ids = ST.data.signups.filter(x => String(x.class_id) === String(c.id)).map(x => String(x.player_id));
+  const roster = ST.data.players.filter(p => ids.includes(String(p.id))).sort((a, b) => nameOf(a).localeCompare(nameOf(b)));
+  const gl = groupList(c), avail = ST.data.players.filter(p => p.active && !ids.includes(String(p.id)) && (!gl.length || gl.includes(p.grp))).sort((a, b) => nameOf(a).localeCompare(nameOf(b)));
+  const emails = [...new Set(roster.map(p => famOf(p).email).filter(Boolean))];
+  return layout(`<div class="narrow"><p><a data-go="a-sessions" class="back">← All sessions</a></p><h1>${esc(c.title)}</h1><p class="ptime big">${esc(fmtDate(c.class_date))} · ${esc(fmtRange(c))}${c.location ? `<span>${esc(c.location)}</span>` : ""}</p><p>${groupTags(c)} ${spotsMeter(roster.length, c.spots)}</p>
+    ${flash(ST.msg, ["full","wronggroup","closed","alreadyin"].includes(ST.msg) ? "err" : "ok")}${errBox(ST.err)}
+    <div class="card flush">${roster.length ? `<table class="stack"><thead><tr><th>Player</th><th>Group</th><th>Account email</th><th></th></tr></thead><tbody>${roster.map(p => `<tr><td data-l="Player"><strong>${esc(nameOf(p))}</strong></td><td data-l="Group">${p.grp ? tag(p.grp) : ""}</td><td data-l="Email">${esc(famOf(p).email || "")}</td><td data-l=""><button class="btn ghost small" data-rremove="${esc(p.id)}">Remove</button></td></tr>`).join("")}</tbody></table>` : '<p class="pad muted">No one has signed up yet.</p>'}</div>
+    ${emails.length ? `<p class="small muted">Emails for this session (paste into BCC): <code>${esc(emails.join(", "))}</code></p>` : ""}
+    ${roster.length < c.spots && avail.length ? `<form class="card inline add-to" data-form="rosteradd"><label>Add a player<select name="player_id" required><option value="">Choose a player…</option>${avail.map(p => `<option value="${esc(p.id)}">${esc(nameOf(p))} (${esc(p.grp)})</option>`).join("")}</select></label><button class="btn">Add</button></form>` : ""}${roster.length < c.spots ? newPlayerBox(c) : ""}</div>`);
+}
+
+function newStudentFields(classGroups) {
+  const gs = classGroups && classGroups.length ? classGroups : CFG.groups;
+  return `<label>First name<input name="first_name" required autocomplete="off"></label><label>Last name<input name="last_name" required autocomplete="off"></label><label>Group<select name="grp" required>${groupOptions(gs.length === 1 ? gs[0] : "", gs)}</select></label><label>Account email <span class="opt">(parent's email for a junior)</span><input type="email" name="email" required autocomplete="off"></label><label>Phone <span class="opt">(optional)</span><input type="tel" name="phone"></label>`;
+}
+function newPlayerBox(c) {
+  return `<details class="card add newp" ${ST.err && ST.np ? "open" : ""}><summary><b>Add a new player</b> <span class="muted small">not in the student list yet</span></summary><form class="grid-form" data-form="addstudent" data-class="${esc(c.id)}">${newStudentFields(groupList(c))}<p class="end muted small">They're added to the student list and this session, and get an email to create their password. If that email already has an account (a parent with another child here), the player is added to it instead.</p><div class="end"><button class="btn">Add to session and email invite</button></div></form></details>`;
+}
+/* ---------- admin: students ---------- */
+function studentsPage() {
+  const f = ST.sf || { q: "", grp: "", show: "all" }, n = ST.data.today;
+  const upcoming = id => ST.data.signups.filter(x => String(x.player_id) === String(id) && (ST.data.classes.find(c => String(c.id) === String(x.class_id)) || {}).class_date >= n.date).length;
+  let rows = ST.data.players.slice().sort((a, b) => nameOf(a).toLowerCase().localeCompare(nameOf(b).toLowerCase()));
+  if (f.q) rows = rows.filter(p => (p.first_name + " " + p.last_name + " " + p.last_name + " " + p.first_name + " " + (famOf(p).email || "") + " " + (famOf(p).other_emails || "")).toLowerCase().includes(f.q.toLowerCase().trim()));
+  if (f.grp === "none") rows = rows.filter(p => !p.grp); else if (f.grp) rows = rows.filter(p => p.grp === f.grp); if (f.show === "active") rows = rows.filter(p => p.active); if (f.show === "inactive") rows = rows.filter(p => !p.active);
+  const body = rows.slice(((ST.page || 1) - 1) * 100, (ST.page || 1) * 100).map(p => { const fam = famOf(p); return `<tr class="${p.active ? "" : "off"}"><td data-l="Name"><a data-go="a-student" data-id="${esc(p.id)}"><strong>${esc(nameOf(p))}</strong></a></td>
+    <td data-l="Group"><select class="gsel-in" data-grp="${esc(p.id)}" aria-label="Group for ${esc(p.first_name)}" style="margin:0;min-height:38px;padding:6px 10px;width:auto;font-size:14.5px">${groupOptions(p.grp, CFG.groups, p.grp ? "" : "None")}</select></td>
+    <td data-l="Account email"><div class="acct"><a href="mailto:${esc(fam.email)}">${esc(fam.email || "")}</a>${fam.must_change ? ' <span class="tag warn">temp password</span>' : fam.has_pw ? "" : ' <span class="tag all">no password yet</span>'}<details class="more"><summary>${fam.has_pw ? "Reset password" : "Invite / password"}</summary>${fam.has_pw ? "" : `<button class="btn small" data-invite="${esc(fam.id)}">Email them an invite</button> `}<button class="btn small ghost" data-emailreset="${esc(fam.id)}">Email them a reset link</button><p class="muted small" style="margin:6px 0 0">or set a temporary password:</p><form data-form="temppw" data-uid="${esc(fam.id)}" style="display:flex;gap:6px;margin-top:6px"><input name="temp" placeholder="Leave blank to make one" minlength="8" autocomplete="off" aria-label="Temporary password for ${esc(fam.email)}" style="margin:0;min-height:38px;font-size:14px"><button class="btn small">Set</button></form></details></div></td>
+    <td data-l="Upcoming" class="num">${upcoming(p.id)}</td>
+    <td data-l="Active"><button class="toggle ${p.active ? "on" : ""}" role="switch" aria-checked="${p.active ? "true" : "false"}" data-active="${esc(p.id)}" data-to="${p.active ? 0 : 1}"><span></span>${p.active ? "Active" : "Inactive"}</button></td></tr>`; }).join("");
+  const total = rows.length, act = rows.filter(p => p.active).length, PER = 100, pages = Math.max(1, Math.ceil(total / PER)), pg = Math.min(ST.page || 1, pages);
+  const pager = pages > 1 ? `<div class="btnrow" style="justify-content:center;margin:14px 0">${pg > 1 ? `<button class="btn ghost small" data-page="${pg - 1}">← Previous</button>` : ""}<span class="muted small">Page ${pg} of ${pages}</span>${pg < pages ? `<button class="btn ghost small" data-page="${pg + 1}">Next →</button>` : ""}</div>` : "";
+  return layout(`<div class="wrap"><div class="headrow"><div><h1>Students</h1><p class="muted">${total} shown · ${act} active · A–Z by last name</p></div><div class="btnrow"><button class="btn" data-addstu="1">+ Add student</button><button class="btn ghost" data-go="a-emails">Group email lists</button><button class="btn ghost" data-go="a-import">Import a list</button></div></div>
+    <form class="search card" data-form="sfilter"><input type="search" name="q" value="${esc(f.q)}" placeholder="Search name or email" aria-label="Search students"><select name="grp" aria-label="Group">${groupOptions(f.grp, CFG.groups, "All groups")}<option value="none" ${f.grp === "none" ? "selected" : ""}>No group yet</option></select><select name="show" aria-label="Show"><option value="all" ${f.show === "all" ? "selected" : ""}>Active and inactive</option><option value="active" ${f.show === "active" ? "selected" : ""}>Active only</option><option value="inactive" ${f.show === "inactive" ? "selected" : ""}>Inactive only</option></select><button class="btn ghost">Filter</button></form>
+    ${flash(ST.msg)}${errBox(ST.err)}${ST.temp ? `<p class="flash ok">Temporary password for <b>${esc(ST.temp.tempFor)}</b>: <code>${esc(ST.temp.tempPw)}</code>. Share it privately. They'll choose their own the first time they sign in.</p>` : ""}
+    ${rows.length ? `<div class="card flush"><table class="stack"><thead><tr><th>Name</th><th>Group</th><th>Account email</th><th class="num">Upcoming</th><th>Active</th></tr></thead><tbody>${body}</tbody></table></div>${pager}` : `<div class="empty card"><p>${f.q || f.grp || f.show !== "all" ? "No students match." : "No students yet. Add one below or import your list."}</p></div>`}
+    <details class="card add" id="addstu" ${ST.err || ST.openAdd ? "open" : ""}><summary><b>Add a student</b></summary><form class="grid-form" data-form="addstudent">${newStudentFields()}<label class="end check"><input type="checkbox" name="invite" checked> Email them a link to create their account <span class="opt">(recommended)</span></label><p class="end muted small">Unticked, you'll get a temporary password to send them yourself. If that email already has an account (a parent with another child here), the student is added to that same account.</p><div class="end"><button class="btn">Add student</button></div></form></details></div>`);
+}
+function studentDetail() {
+  const st = ST.data.players.find(p => String(p.id) === String(ST.id)); if (!st) return layout(`<div class="narrow"><p>That student was removed.</p><a data-go="a-students">← Students</a></div>`);
+  const fam = famOf(st), sibs = ST.data.players.filter(p => String(p.family_id) === String(st.family_id) && p.id !== st.id), n = ST.data.today;
+  const mine = ST.data.signups.filter(x => String(x.player_id) === String(st.id)).map(x => ST.data.classes.find(c => String(c.id) === String(x.class_id))).filter(Boolean).sort((a, b) => (a.class_date + a.start_time).localeCompare(b.class_date + b.start_time));
+  const up = mine.filter(c => c.class_date >= n.date), past = mine.filter(c => c.class_date < n.date).reverse();
+  const open = ST.data.classes.filter(c => c.class_date >= n.date && c.taken < c.spots && !mine.includes(c) && (!groupList(c).length || groupList(c).includes(st.grp))).sort((a, b) => (a.class_date + a.start_time).localeCompare(b.class_date + b.start_time));
+  const row = (c, rm) => { const p = dateParts(c.class_date); return `<li><span class="when sm"><span>${esc(p.day.slice(0, 3))}</span><b>${p.d}</b><span>${esc(p.month.slice(0, 3))}</span></span><span class="sinfo"><b>${esc(c.title)}</b><span class="muted small">${esc(fmtRange(c))}${c.location ? " · " + esc(c.location) : ""}${c.status === "draft" ? " · Draft" : ""} · ${c.taken} of ${c.spots} spots</span></span>${rm ? `<button class="btn ghost small" data-sremove="${esc(c.id)}">Remove</button>` : ""}</li>`; };
+  return layout(`<div class="wrap"><p><a data-go="a-students" class="back">← Students</a></p>
+    <div class="shead"><span class="avatar lg">${esc(st.first_name[0] || "")}${esc(st.last_name[0] || "")}</span><div class="sh-text"><h1>${esc(st.first_name)} ${esc(st.last_name)}</h1><p>${st.grp ? tag(st.grp) : '<span class="tag all">No group yet</span>'} <span class="status-pill ${st.active ? "on" : ""}">${st.active ? "Active" : "Inactive"}</span></p></div>
+      <div class="sh-toggle"><button class="toggle ${st.active ? "on" : ""}" role="switch" aria-checked="${st.active ? "true" : "false"}" data-active="${esc(st.id)}" data-to="${st.active ? 0 : 1}"><span></span>${st.active ? "Active" : "Inactive"}</button></div></div>
+    ${flash(ST.msg, ["full","wronggroup","closed","alreadyin"].includes(ST.msg) ? "err" : "ok")}${errBox(ST.err)}${ST.temp ? `<p class="flash ok">Temporary password for <b>${esc(ST.temp.tempFor)}</b>: <code>${esc(ST.temp.tempPw)}</code>. Share it privately. They'll choose their own the first time they sign in.</p>` : ""}
+    <div class="sgrid">
+      <section class="card"><h2>Details</h2><form class="row2 tight" data-form="rename"><label>First name<input name="first_name" value="${esc(st.first_name)}" required></label><label>Last name<input name="last_name" value="${esc(st.last_name)}" required></label><div class="end"><button class="btn ghost small">Save name</button></div></form>
+        <label style="margin-top:14px">Group<select data-grp="${esc(st.id)}">${groupOptions(st.grp, CFG.groups, st.grp ? "" : "Choose a group…")}</select></label>${st.notes ? `<p class="notes" style="margin:14px 0 0"><b>Import notes:</b> ${esc(st.notes)}</p>` : ""}<p class="muted small" style="margin:14px 0 0">In the portal since ${esc(String(st.created || "").slice(0, 10))}</p></section>
+      <section class="card"><h2>Sign-in account</h2><div class="acctcard"><p class="ae"><a href="mailto:${esc(fam.email)}">${esc(fam.email || "")}</a> ${fam.active ? (fam.must_change ? '<span class="tag warn">Temp password</span>' : '<span class="tag g0">Can sign in</span>') : '<span class="tag all">Can\'t sign in yet</span>'}</p>
+        ${fam.other_emails ? `<p class="small" style="margin:0 0 4px">Also signs in with: ${fam.other_emails.split(",").filter(Boolean).map(e => esc(e)).join(", ")}</p>` : ""}${fam.has_pw ? "" : '<p class="muted small" style="margin:0 0 6px">No password yet. They set one with "Forgot your password?" on the sign-in page, or you can email them a reset link.</p>'}
+        ${fam.phone ? `<p class="small" style="margin:0 0 4px">📞 <a href="tel:${esc(fam.phone)}">${esc(fam.phone)}</a></p>` : ""}${sibs.length ? `<p class="muted small" style="margin:0 0 6px">Also on this account: ${sibs.map(p => `<a data-go="a-student" data-id="${esc(p.id)}">${esc(p.first_name)} ${esc(p.last_name)}</a>`).join(", ")}</p>` : ""}
+        <details class="more"><summary>Reset password</summary><button class="btn small ghost" data-emailreset="${esc(fam.id)}">Email them a reset link</button><p class="muted small" style="margin:6px 0 0">or set a temporary password:</p><form data-form="temppw" data-uid="${esc(fam.id)}" style="display:flex;gap:6px;margin-top:6px"><input name="temp" placeholder="Leave blank to make one" minlength="8" autocomplete="off" aria-label="Temporary password for ${esc(fam.email)}" style="margin:0;min-height:38px;font-size:14px"><button class="btn small">Set</button></form></details></div></section>
+      <section class="card"><h2>Upcoming sessions (${up.length})</h2>${up.length ? `<ul class="slist">${up.map(c => row(c, true)).join("")}</ul>` : '<p class="muted">Not signed up for anything coming up.</p>'}
+        ${open.length ? `<form class="inline" data-form="sadd" style="margin-top:12px"><label>Add to a session<select name="class_id" required><option value="">Choose a session…</option>${open.map(c => `<option value="${esc(c.id)}">${esc(fmtDate(c.class_date))} · ${esc(fmtTime(c.start_time))} · ${esc(c.title)}${c.status === "draft" ? " (draft)" : ""}</option>`).join("")}</select></label><button class="btn">Add</button></form>` : ""}</section>
+      <section class="card"><h2>Past sessions (${past.length})</h2>${past.length ? `<ul class="slist">${past.map(c => row(c, false)).join("")}</ul>` : '<p class="muted">None yet.</p>'}</section>
+    </div></div>`);
+}
+function importPage() {
+  const r = ST.results;
+  return layout(`<div class="narrow"><p><a data-go="a-students" class="back">← Students</a></p><h1>Import a student list</h1><p class="muted">One student per line: <b>First, Last, Email, Group</b>, and optionally Phone, Other emails, Notes. Group can be blank. Paste straight from a spreadsheet. Siblings who share an email go on the same family account.</p>
+    ${r ? `<div class="card flush"><table class="stack"><thead><tr><th>Student</th><th>Email</th><th>Result</th></tr></thead><tbody>${r.map(x => `<tr><td data-l="Student">${esc(x.first)} ${esc(x.last)}${x.grp ? " " + tag(x.grp) : ' <span class="tag all">No group</span>'}</td><td data-l="Email">${esc(x.email)}</td><td data-l="Result">${x.error ? `<span class="bad">${esc(x.error)}</span>` : x.tempPw ? `New account · temp password <code>${esc(x.tempPw)}</code>` : x.created ? `New account${x.inactive ? " · inactive" : " · live, sets own password"}` : `Added to existing account${x.inactive ? " · inactive" : ""}`}</td></tr>`).join("")}</tbody></table><p class="small muted" style="padding:12px 16px;margin:0">${r.filter(x => !x.error).length} imported · ${r.filter(x => x.error).length} not imported</p></div>${r.some(x => x.tempPw) ? '<p class="small muted">Copy the temporary passwords now. They won\'t be shown again (you can always reset one later).</p>' : ""}` : ""}
+    <form class="card stack-form" data-form="import"><label>Students<textarea name="rows" rows="10" placeholder="Jamie, Miller, pat.miller@email.com, Junior&#10;Pat, Miller, pat.miller@email.com, Adult">${r ? "" : esc(ST.importText || "")}</textarea></label>
+      <label class="check"><input type="checkbox" name="inactive" value="1" ${ST.importInactive === false ? "" : "checked"}> Import everyone as <b>&nbsp;inactive</b></label>
+      <label class="check"><input type="checkbox" name="nopw" value="1" ${ST.importNoPw ? "checked" : ""}> No temporary passwords: families choose their own with "Forgot your password?"</label>
+      <p class="muted small" style="margin:-8px 0 0">Inactive families can't sign in yet. When you switch a player on, you'll get a temporary password to send that family.</p><button class="btn">Import</button></form></div>`);
+}
+function emailsPage() {
+  const g = ST.eg || "", fams = new Map();
+  ST.data.players.filter(p => p.active && (!g || p.grp === g)).forEach(p => { const f = famOf(p); if (f.email) fams.set(f.email, 1); });
+  const list = [...fams.keys()].sort();
+  return layout(`<div class="narrow"><p><a data-go="a-students" class="back">← Students</a></p><h1>Group email lists</h1><p class="muted">Every account with an active player in the group. Paste into the BCC line of your email.</p>
+    <nav class="filters">${["", ...CFG.groups].map(x => `<button class="f ${g === x ? "on" : ""}" data-eg="${esc(x)}">${esc(x || "Everyone")}</button>`).join("")}</nav>
+    <div class="card"><p><b>${list.length}</b> email${list.length === 1 ? "" : "s"}${g ? ` in ${esc(g)}` : ""}</p>${list.length ? `<textarea id="elist" rows="6" readonly>${esc(list.join(", "))}</textarea><div class="btnrow" style="margin-top:12px"><button class="btn" data-copy="elist">Copy list</button></div>` : '<p class="muted">No one yet.</p>'}</div></div>`);
+}
+
+/* ---------- render + events ---------- */
+function render() {
+  const v = ST.view, A = mode() === "admin";
+  let html;
+  if (ME.me && ME.me.must_change) html = passwordPage();
+  else if (v === "signin" && mode() === "public") html = signinPage();
+  else if (v === "signup" && mode() === "public") html = signupPage();
+  else if (v === "forgot" && mode() === "public") html = forgotPage();
+  else if (v === "reset") html = resetPage();
+  else if (v === "password" && mode() !== "public") html = passwordPage();
+  else if (v === "family" && mode() === "family") html = familyPage();
+  else if (A && v === "a-sessions") html = adminSessions();
+  else if (A && (v === "a-new" || v === "a-edit")) html = classForm();
+  else if (A && v === "a-roster") html = rosterPage();
+  else if (A && v === "a-students") html = studentsPage();
+  else if (A && v === "a-import") html = importPage();
+  else if (A && v === "a-student") html = studentDetail();
+  else if (A && v === "a-emails") html = emailsPage();
+  else { ST.view = "schedule"; html = schedulePage(); }
+  $("#app").innerHTML = html;
+  document.querySelectorAll(".pw .show").forEach(b => b.onclick = () => { const i = b.previousElementSibling, sh = i.type === "password"; i.type = sh ? "text" : "password"; b.textContent = sh ? "Hide" : "Show"; });
+  if (!GAS) renderDemoBar();
+}
+document.addEventListener("click", async e => {
+  const t = e.target.closest("[data-go],[data-sel],[data-month],[data-filter],[data-join],[data-leave],[data-publish],[data-deltpl],[data-delclass],[data-rremove],[data-active],[data-emailreset],[data-eg],[data-copy],[data-signout],[data-as],[data-page],[data-sremove],[data-invite],[data-addstu]");
+  if (!t) return;
+  if (t.tagName === "A" || t.tagName === "BUTTON") e.preventDefault();
+  const d = t.dataset;
+  if ("go" in d) {
+    const v = d.go, x = { temp: null };
+    if (v === "a-edit") x.form = { ...ST.data.classes.find(c => String(c.id) === String(d.id)) };
+    if (v === "a-new") { x.form = {}; if (d.copy) { const c = ST.data.classes.find(c => String(c.id) === String(d.copy)); x.form = { ...c, id: undefined, class_date: "" }; } if (d.tpl) { const tp = ST.data.templates.find(z => String(z.id) === String(d.tpl)); x.form = { ...tp, id: undefined, class_date: "" }; } }
+    if (v === "a-roster" || v === "a-student") x.id = d.id;
+    if (v === "a-import") x.results = null;
+    if (["signin", "signup", "forgot"].includes(v)) { x.sub = ""; }
+    else if (!["a-new", "a-edit"].includes(v)) {
+      if (!ST.data) { try { await load(); } catch (er) { return render(); } }
+      else { go(v, x); return refreshSoon(); }
+    }
+    return go(v, x);
+  }
+  if ("sel" in d) { if (d.sel) refreshSoon(); ST.sel = d.sel || null; ST.msg = ST.err = ""; render(); if (ST.sel && innerWidth <= 1000) $("#session")?.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
+  if ("month" in d) { ST.month = d.month === "0" ? today().slice(0, 7) : shift(ST.month, +d.month); ST.sel = null; ST.msg = ""; return render(); }
+  if ("filter" in d) { ST.filter = d.filter; ST.sel = null; return render(); }
+  if ("join" in d) return act("familyJoin", [ST.sel, d.join], r => { ST.msg = r === "joined" || r === "alreadyin" ? "joined" : ""; if (r !== "joined" && r !== "alreadyin") ST.err = MESSAGES[r]; });
+  if ("leave" in d) return act("familyLeave", [ST.sel, d.leave], r => { if (r === "left") ST.msg = "left"; else ST.err = MESSAGES[r]; });
+  if ("publish" in d) return act("publishClass", [d.publish]);
+  if ("deltpl" in d) { if (await confirmBox("Delete this template?", "Sessions made from it stay.", "Delete")) act("deleteTemplate", [d.deltpl]); return; }
+  if ("delclass" in d) { if (await confirmBox("Delete this session?", "Everyone signed up will be removed from it.", "Delete session")) { await act("deleteClass", [d.delclass], r => { ST.msg = r; }); go("a-sessions", {}); ST.msg = "deleted"; render(); } return; }
+  if ("rremove" in d) { if (await confirmBox("Remove this player from the session?", "", "Remove")) act("rosterRemove", [ST.id, d.rremove]); return; }
+  if ("active" in d) return act("setActive", [d.active, d.to === "1"], r => { ST.msg = r.msg; ST.temp = r.tempPw ? r : null; });
+  if ("emailreset" in d) return act("emailReset", [d.emailreset]);
+  if ("invite" in d) return act("emailInvite", [d.invite]);
+  if ("addstu" in d) { const el = $("#addstu"); if (el) { el.open = true; el.scrollIntoView({ behavior: "smooth", block: "start" }); setTimeout(() => el.querySelector("input")?.focus(), 300); } return; }
+  if ("eg" in d) { ST.eg = d.eg; return render(); }
+  if ("page" in d) { ST.page = +d.page; render(); return scrollTo(0, 0); }
+  if ("sremove" in d) { if (await confirmBox("Remove from this session?", "", "Remove")) act("rosterRemove", [d.sremove, ST.id]); return; }
+  if ("copy" in d) { const el = $("#" + d.copy); try { await navigator.clipboard.writeText(el.value); t.textContent = "Copied"; } catch (er) { el.select(); } return; }
+  if ("signout" in d) { try { await call("logout"); } catch (er) {} dropSession(); await load(); return go("signin", { sel: null, filter: "", form: null }); }
+  if ("as" in d) return demoAs(d.as);
+});
+document.addEventListener("change", e => {
+  const g = e.target.closest("[data-grp]"); if (g) return act("setGroup", [g.dataset.grp, g.value]);
+  const u = e.target.closest("[data-usetpl]"); if (u && u.value) { const tp = ST.data.templates.find(z => String(z.id) === u.value); ST.form = { ...tp, id: undefined, class_date: ST.form?.class_date || "" }; render(); }
+  const o = e.target.closest("[name=spots_other]"); if (o && o.value) document.querySelectorAll("[name=spots]").forEach(r => r.checked = false);
+  const r = e.target.closest("[name=spots]"); if (r) { const x = $("[name=spots_other]"); if (x) x.value = ""; }
+});
+const to24 = (h, m, ap) => { let hh = Number(h) % 12; if (ap === "PM") hh += 12; return String(hh).padStart(2, "0") + ":" + String(m).padStart(2, "0"); };
+document.addEventListener("submit", async e => {
+  const f = e.target.closest("[data-form]"); if (!f) return; e.preventDefault();
+  const fd = new FormData(f), v = Object.fromEntries(fd.entries()), kind = f.dataset.form, btn = e.submitter;
+  [...f.querySelectorAll("button")].forEach(b => b.disabled = true);
+  try {
+    if (kind === "login") { ST.form = { email: v.email }; const r = await call("login", v.email, v.password); saveSession(r); await afterSignIn(); return; }
+    if (kind === "forgot") { ST.form = v; await call("forgot", v.email); ST.sub = "sent"; ST.err = ""; render(); return; }
+    if (kind === "reset") { const r = await call("resetPassword", ST.resetToken, v.password); saveSession(r); clearResetUrl(); ST.msg = ""; await afterSignIn(); return; }
+    if (kind === "password") { const r = await call("changePassword", v.current || "", v.password); saveSession(r); ST.err = ""; await load(); go(mode() === "admin" ? "a-sessions" : "schedule"); ST.msg = "pwchanged"; render(); return; }
+    if (kind === "temppw") return act("setTempPassword", [f.dataset.uid, v.temp || ""], r => { ST.msg = r.msg; ST.temp = r; });
+    if (kind === "signup") { ST.form = { ...v, password: "" }; const r = await call("signup", v);
+      if (r.pending) { $("#app").innerHTML = layout(authShell(`<h2>Account created</h2><p>Jordan will turn it on shortly, then you can sign in.</p><p class="switch"><a data-go="signin">Back to sign in</a></p>`), { bare: true }); return; }
+      saveSession(r); ST.form = null; await afterSignIn(); return; }
+    if (kind === "addplayer") return act("familyAddPlayer", [v]);
+    if (kind === "class") {
+      const c = { ...ST.form, title: v.title, class_date: v.class_date, start_time: to24(v.start_h, v.start_m, v.start_ap), end_time: to24(v.end_h, v.end_m, v.end_ap),
+        spots: Number(v.spots_other) || Number(v.spots) || 4, groups: fd.getAll("groups").join(","), location: v.location, notes: v.notes, status: btn && btn.value === "draft" ? "draft" : "published",
+        save_template: !!v.save_template, template_name: v.template_name };
+      ST.form = c;
+      try { const r = await call("saveClass", c); await load(); ST.err = ""; go("a-sessions"); ST.msg = r; render(); } catch (er) { ST.err = er.message; render(); }
+      return;
+    }
+    if (kind === "rosteradd") return act("rosterAdd", [ST.id, v.player_id]);
+    if (kind === "sadd") return act("rosterAdd", [v.class_id, ST.id]);
+    if (kind === "rename") return act("renameStudent", [ST.id, v.first_name, v.last_name]);
+    if (kind === "addstudent") { const cls = f.dataset.class || ""; ST.np = !!cls; const body = { ...v, invite: cls ? true : !!v.invite }; if (cls) body.class_id = cls;
+      return act("addStudent", [body], r => { ST.np = false; ST.msg = r.invited ? (cls ? "npinvited" : "studentinvited") : r.linked ? (cls ? "nplinked" : "linked") : "studentadded"; ST.lastInvite = r.inviteTo || ""; if (r.tempPw) ST.temp = { tempPw: r.tempPw, tempFor: v.email }; }); }
+    if (kind === "import") { ST.importText = v.rows; ST.importInactive = !!v.inactive; ST.importNoPw = !!v.nopw; try { ST.results = await call("importRows", v.rows, !!v.inactive, !!v.nopw); await load(); ST.err = ""; } catch (er) { ST.err = er.message; } render(); return; }
+    if (kind === "sfilter") { ST.sf = { q: v.q || "", grp: v.grp || "", show: v.show || "all" }; ST.page = 1; render(); return; }
+  } catch (er) { ST.err = er.message || String(er); render(); }
+  finally { f.querySelectorAll && [...f.querySelectorAll("button")].forEach(b => b.disabled = false); }
+});
+
+/* ---------- quick student search (admin header) ---------- */
+let qsSel = -1;
+function qsMatches(text) {
+  const t = text.toLowerCase().trim(); if (t.length < 2) return null;
+  const words = t.split(/\s+/);
+  const hits = ST.data.players.filter(p => { const f = famOf(p), hay = [p.first_name, p.last_name, p.first_name + " " + p.last_name, p.last_name + " " + p.first_name, f.email || "", f.other_emails || "", String(f.phone || "").replace(/\D/g, "")].join(" ").toLowerCase(); return words.every(w => hay.includes(w.replace(/[^\w@.+-]/g, "")) || (w.replace(/\D/g, "").length >= 3 && hay.includes(w.replace(/\D/g, "")))); });
+  return hits.sort((a, b) => nameOf(a).localeCompare(nameOf(b)));
+}
+document.addEventListener("input", e => {
+  if (e.target.id !== "qs-in") return;
+  const box = $("#qs-list"), hits = qsMatches(e.target.value); qsSel = -1;
+  if (!hits) { box.hidden = true; e.target.setAttribute("aria-expanded", "false"); return; }
+  box.innerHTML = hits.length ? hits.slice(0, 8).map(p => `<a class="qs-item" role="option" data-go="a-student" data-id="${esc(p.id)}"><b>${esc(p.first_name)} ${esc(p.last_name)} ${p.grp ? tag(p.grp) : ""}${p.active ? "" : ' <span class="tag all">Inactive</span>'}</b><span>${esc(famOf(p).email || "")}</span></a>`).join("") + (hits.length > 8 ? `<a class="qs-item" data-qsall><span>See all ${hits.length} matches</span></a>` : "") : `<div class="qs-item"><span>No students match.</span></div>`;
+  box.hidden = false; e.target.setAttribute("aria-expanded", "true");
+});
+document.addEventListener("keydown", e => {
+  if (e.key === "/" && mode() === "admin" && !e.target.matches("input,textarea,select")) { e.preventDefault(); $("#qs-in")?.focus(); return; }
+  if (e.target.id !== "qs-in") return;
+  const items = [...document.querySelectorAll("#qs-list .qs-item[data-go],#qs-list [data-qsall]")];
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); qsSel = Math.max(0, Math.min(items.length - 1, qsSel + (e.key === "ArrowDown" ? 1 : -1))); items.forEach((a, i) => a.classList.toggle("on", i === qsSel)); }
+  if (e.key === "Enter") { e.preventDefault(); const it = items[qsSel >= 0 ? qsSel : 0]; if (it && "go" in it.dataset) go("a-student", { id: it.dataset.id }); else { ST.sf = { q: e.target.value, grp: "", show: "all" }; ST.page = 1; go("a-students"); } }
+  if (e.key === "Escape") $("#qs-list").hidden = true;
+});
+document.addEventListener("click", e => { const a = e.target.closest("[data-qsall]"); if (a) { ST.sf = { q: $("#qs-in").value, grp: "", show: "all" }; ST.page = 1; go("a-students"); } else if (!e.target.closest(".qs") && $("#qs-list")) $("#qs-list").hidden = true; });
+
+/* ---------- dialogs ---------- */
+function openModal(html) { $("#mbox").innerHTML = html; $("#modal").hidden = false; $("#mbox").querySelector("button,input")?.focus(); }
+function closeModal() { $("#modal").hidden = true; }
+$("#modal").addEventListener("click", e => { if (e.target.id === "modal" || e.target.closest("[data-close]")) closeModal(); });
+addEventListener("keydown", e => { if (e.key === "Escape") closeModal(); });
+const confirmBox = (title, msg, yes) => new Promise(ok => { openModal(`<h2>${esc(title)}</h2>${msg ? `<p class="muted">${esc(msg)}</p>` : ""}<div class="btnrow"><button class="btn ghost" id="mN">Cancel</button><button class="btn" id="mY">${esc(yes)}</button></div>`); $("#mN").onclick = () => { closeModal(); ok(false); }; $("#mY").onclick = () => { closeModal(); ok(true); }; });
+function linkBoxUnused(url) { openModal(`<h2>Family link</h2><p class="muted small">Send this privately. Anyone with it can sign this family's players up.</p><div class="linkbox"><input id="lk" readonly value="${esc(url)}"><button class="btn small" data-copy="lk">Copy</button></div><div class="btnrow" style="margin-top:16px"><button class="btn ghost" data-close>Done</button></div>`); }
+function mailPreview(to, subject, html) { openModal(`<p class="muted small" style="margin:0 0 8px">Demo: this email would be sent to <b>${esc(to)}</b></p><div class="mail"><p><b>${esc(subject)}</b></p>${html.replace(/href="#reset=/g, 'data-demoreset="').replace(/&amp;welcome=1"/g, '" data-welcome="1"')}</div><div class="btnrow" style="margin-top:14px"><button class="btn ghost" data-close>Close</button></div>`);
+  $("#mbox").querySelectorAll("[data-demoreset]").forEach(a => a.addEventListener("click", ev => { ev.preventDefault(); closeModal(); ST.welcome = !!a.dataset.welcome; openReset(a.dataset.demoreset); })); }
+function mailNote(email) { ST.msg = ""; $("#app").insertAdjacentHTML("afterbegin", ""); }
+
+/* ---------- sign-in helpers ---------- */
+async function afterSignIn() { ST.err = ""; ST.sel = null; ST.filter = ""; await load(); if (ME.me.must_change) return go("password"); if (GAS && BOOT.next === "swing") return swingHop(); go(mode() === "admin" ? "a-sessions" : "schedule"); }
+// Came from the Swing Room's sign-in button: one tap takes them back (browsers only let a tap leave the portal's frame).
+function swingHop() { $("#app").innerHTML = layout(authShell(`<h2>You're signed in</h2><p class="muted">Hi ${esc(ME.me.first_name || "")}. Your Swing Room uses this same account.</p><p><a class="btn" style="width:100%" href="https://slatedigitalweb.github.io/jordanyounggolf-site/swing.html" target="_top">Continue to the Swing Room</a></p><p class="switch"><a data-go="schedule">Or stay in the Team Training Portal</a></p>`), { bare: true }); }
+async function openReset(t) { ST.resetToken = t; const r = await call("resetCheck", t); ST.resetEmail = r.email || ""; ST.err = ""; go("reset"); }
+function clearResetUrl() { ST.resetToken = ""; try { if (!GAS) history.replaceState(null, "", location.pathname); } catch (e) {} }
+
+/* ---------- demo controls ---------- */
+function renderDemoBar() {
+  const b = $("#demobar"); b.hidden = false; const m = mode();
+  b.innerHTML = `Demo · sign in as <button data-as="guest" aria-pressed="${m === "public"}">Visitor</button><button data-as="miller" aria-pressed="${m === "family"}">Miller family</button><button data-as="admin" aria-pressed="${m === "admin"}">Jordan (admin)</button><button data-as="reset" title="Put the sample data back">Reset</button>`;
+}
+async function demoAs(who) {
+  if (who === "reset") { DEMO.env.reset(); dropSession(); }
+  else if (who === "guest") { if (ME.session) DEMO.core.logout(ME.session); dropSession(); }
+  else saveSession(DEMO.core.login(...DEMO_LOGINS[who]));
+  ST.sel = null; ST.filter = ""; ST.temp = null; await load(); go(mode() === "admin" ? "a-sessions" : "schedule");
+}
+
+/* ---------- start ---------- */
+(async () => {
+  if (GAS) { if (BOOT.cfg) CFG = BOOT.cfg; }
+  else { const env = demoEnv(); DEMO = { env, core: makeCore(env) }; }
+  const stored = storedSession();
+  let first = null; // live portal: who you are and your data come back in one trip
+  if (stored) { ME.session = stored; try { if (GAS) { first = await call("boot"); if (first.me) ME = { session: stored, me: first.me }; } else { const m = await call("whoami"); if (m) ME = { session: stored, me: m }; } } catch (e) {} if (!ME.me) dropSession(); }
+  const resetTok = GAS ? BOOT.reset : (location.hash.match(/reset=([a-f0-9]{64})/) || [])[1]; ST.welcome = GAS ? !!BOOT.welcome : /welcome=1/.test(location.hash);
+  try { if (first && first.me) { ST.data = first.data; if (ST.data.cfg) CFG = ST.data.cfg; ST.loadedAt = Date.now(); } else await load(); } catch (e) { dropSession(); await load(); }
+  if (resetTok) return openReset(resetTok);
+  if (ME.me && ME.me.must_change) ST.view = "password";
+  else if (mode() === "admin") ST.view = "a-sessions";
+  else if (GAS && BOOT.view === "signup") ST.view = "signup";
+  else if (GAS && BOOT.view === "login") ST.view = "signin";
+  else if (!GAS && /^#(signup|signin)$/.test(location.hash) && mode() === "public") ST.view = location.hash.slice(1);
+  render();
+})();
+}
+</script>
+</body></html>
