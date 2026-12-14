@@ -48,6 +48,7 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--gold-2);outline-off
 .links{display:flex;align-items:center;gap:28px;font-size:14.5px;font-weight:600}
 .links a{text-decoration:none;color:rgba(255,255,255,.72);transition:color .2s}
 .links a:hover,.links a[aria-current=page]{color:#fff}
+.links a.tp{color:var(--gold-2)}.links a.tp:hover{color:#fff}
 .links a[aria-current=page]{box-shadow:inset 0 -2px 0 var(--gold)}
 .links .btn{min-height:42px;padding:0 20px;font-size:14px;color:#fff}
 .navbook{display:none}
@@ -70,6 +71,7 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--gold-2);outline-off
 .hero h1{font-size:clamp(46px,7.4vw,96px);font-weight:500;letter-spacing:-.02em;max-width:900px}
 .hero h1 em{font-style:normal;color:var(--gold-2)}
 .hero .lead{color:rgba(255,255,255,.82);max-width:600px}
+.returning{margin-top:18px;font-size:15px;color:rgba(255,255,255,.78)}.returning a{color:var(--gold-2);font-weight:700;text-decoration:none;border-bottom:1px solid rgba(209,183,114,.5);padding-bottom:1px}.returning a:hover{color:#fff;border-color:#fff}
 .facts{display:flex;gap:clamp(24px,4vw,56px);flex-wrap:wrap;margin-top:48px;padding-top:26px;border-top:1px solid rgba(255,255,255,.2);font-size:14px;color:rgba(255,255,255,.7)}
 .facts b{display:block;font:500 26px var(--h);color:#fff;letter-spacing:0}
 
