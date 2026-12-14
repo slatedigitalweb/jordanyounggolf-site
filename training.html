@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Team Training Portal · Jordan Young Golf</title>
+<meta name="description" content="Sign up for Jordan Young Golf group sessions.">
+<link rel="icon" type="image/png" sizes="64x64" href="img/logo-64.png">
+<link rel="apple-touch-icon" href="img/logo-180.png">
+<style>
+  /* The portal runs on Google Apps Script. Opening it here, inside Jordan's site, avoids Google's
+     "Sorry, unable to open the file" page that appears when a phone is signed in to more than one Google account. */
+  html,body{margin:0;height:100%;background:#f5f4f1}
+  iframe{display:block;border:0;width:100%;height:100vh;height:100dvh}
+  .wait{position:fixed;inset:0;display:grid;place-items:center;font:500 15px system-ui,sans-serif;color:#6f6a62;pointer-events:none}
+  .wait img{width:72px;height:72px;margin:0 auto 12px;display:block;animation:p 1.4s ease-in-out infinite}
+  @keyframes p{50%{opacity:.55}}
+  @media (prefers-reduced-motion:reduce){.wait img{animation:none}}
+</style>
+</head>
+<body>
+<div class="wait" id="wait"><div><img src="img/logo-128.png" alt="">Opening the Team Training Portal…</div></div>
+<iframe id="portal" title="Team Training Portal" allow="clipboard-write"></iframe>
+<script>
+  // Pass ?view=signup, ?view=login and ?reset=… straight through to the portal.
+  var PORTAL = "https://script.google.com/macros/s/AKfycbxvzoa65RUrln4brraxqDlUSXl38TuY11FyWnhuVsETTeMroSHsYsrSc3Uk_3Si-W5QeA/exec";
+  var f = document.getElementById("portal");
+  f.addEventListener("load", function () { document.getElementById("wait").style.display = "none"; });
+  f.src = PORTAL + location.search;
+</script>
+</body>
+</html>
