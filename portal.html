@@ -862,8 +862,29 @@ function openPlayer(id) {
   $("spT").textContent = s.origin === "coach" && s.title ? s.title : s.club + " · " + s.angle;
   $("spS").textContent = nice(s.date) + (s.coachRating ? " · Jordan: " + s.coachRating + "/5" : "");
   $("spN").innerHTML = nn.map(n => `<li><button data-i="${STU.notes.indexOf(n)}"><code>${fmt(n.t)}</code><span class="tag ${n.type}">${n.type === "work" ? "Work on" : "Keep it"}</span><span style="white-space:pre-line">${esc(n.text)}</span></button></li>`).join("");
-  $("spMsg").classList.add("hide"); sv.src = s.videoUrl; sv.load();
+  $("spMsg").classList.add("hide"); loadStudentVideo(s);
   $("sPlay").classList.remove("hide"); $("sPlay").scrollIntoView({ behavior: "smooth", block: "start" }); setTimeout(sizeSv, 60);
+}
+const VBLOBS = {};
+async function loadStudentVideo(s) {
+  if (!GAS) { sv.src = s.videoUrl; sv.load(); return; }
+  if (VBLOBS[s.id]) { sv.src = VBLOBS[s.id]; sv.load(); return; }
+  const msg = $("spMsg"), show = t => { msg.textContent = t; msg.classList.remove("hide"); };
+  sv.removeAttribute("src"); show("Loading the video…");
+  try {
+    const parts = []; let start = 0, size = 1, mime = "video/mp4";
+    while (start < size) {
+      const r = await sw("videoChunk", s.id, start); size = r.size; mime = r.mime || mime;
+      const bin = atob(r.b64 || ""); if (!bin.length) break;
+      const u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+      parts.push(u8); start += u8.length;
+      if (STU_OPEN !== s.id) return;
+      show("Loading the video… " + Math.min(100, Math.round(start / size * 100)) + "%");
+    }
+    VBLOBS[s.id] = URL.createObjectURL(new Blob(parts, { type: mime }));
+    if (STU_OPEN !== s.id) return;
+    msg.classList.add("hide"); sv.src = VBLOBS[s.id]; sv.load();
+  } catch (e) { if (STU_OPEN !== s.id) return; msg.classList.add("hide"); sv.src = s.videoUrl; sv.load(); }
 }
 function closePlayer() { STU_OPEN = null; STU_NOTE = null; sv.pause(); sv.removeAttribute("src"); sv.load(); $("sPlay").classList.add("hide"); }
 $("spClose").onclick = closePlayer;
