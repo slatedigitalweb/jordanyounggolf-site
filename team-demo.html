@@ -289,6 +289,19 @@ td form { margin: 0; }
 :root{--logo:url(https://slatedigitalweb.github.io/jordanyounggolf-site/img/logo-180.png)}.mono{background:#3f3f3f var(--logo) center/cover no-repeat;border:0;color:transparent;width:44px;height:44px;font-size:0}h1,h2,.auth-form h2,.brand b{font-family:var(--serif);font-weight:500;letter-spacing:.01em}.brand b{text-transform:uppercase;letter-spacing:.05em}.brand b{font-size:19px}.month h1{font-weight:500}.nav a.site{color:var(--gold-2);font-weight:600;white-space:nowrap}.nav a.site:hover{color:#fff}.auth-art .site{position:absolute;top:clamp(24px,4vw,56px);right:clamp(24px,4vw,56px);z-index:2;color:var(--gold-2);font:600 14px var(--font);text-decoration:none}.auth-art .site:hover{color:#fff}.auth-art .biglogo{display:block;background:var(--logo) center/contain no-repeat;aspect-ratio:1;height:auto;filter:drop-shadow(0 18px 40px rgba(0,0,0,.5))}.auth-art .biglogo{right:8%;top:16%}.golf .lg{width:50px;height:50px;border-radius:50%;background:var(--logo) center/cover no-repeat}
 @media (max-width:820px){.auth-art .site{position:static;align-self:flex-start;margin-top:-18px}}
 
+/* student list: select several, edit */
+.pickcell{width:44px;text-align:center}.pickcell input,.pick{width:20px;height:20px;min-height:0;margin:0;display:inline-block;accent-color:var(--gold)}
+tr.picked td{background:var(--gold-bg)}
+.editbtn{font-size:13.5px;color:var(--gold-d);text-decoration:underline;margin-left:6px;min-height:0;padding:2px 4px}
+.bulkbar{position:sticky;top:8px;z-index:6;display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--ink);color:#fff;border-radius:14px;padding:10px 14px;margin:0 0 12px;box-shadow:0 10px 30px #0e070033}
+.bulkbar[hidden]{display:none!important}.bulkbar .spacer{flex:1}.bulkbar .linkbtn{color:var(--gold-2);text-decoration:underline;min-height:0}
+.bulkbar .btn.ghost{background:transparent;color:#fff;border-color:#5a5040}
+@media(max-width:640px){.stack td.pickcell{padding-inline-start:0;position:absolute;right:12px}.stack tr{position:relative}}
+
+.ra { position: relative; margin-top: 8px; }
+.ra input { margin: 0; }
+.add-to > label { margin: 0; }
+
 /* additions for the Apps Script version */
 .demo-bar{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:30;background:#fff;border:1px solid var(--line);border-radius:99px;box-shadow:0 10px 30px rgba(14,7,0,.16);padding:6px 6px 6px 16px;display:flex;align-items:center;gap:6px;font-size:13.5px;font-weight:600;max-width:calc(100% - 24px);flex-wrap:wrap;justify-content:center}
 .demo-bar button{border:1.5px solid var(--line);background:#fff;border-radius:99px;padding:7px 13px;font:700 13.5px var(--font);cursor:pointer;color:var(--ink)}
@@ -385,6 +398,13 @@ function makeCore(env) {
   function me(u) { return { first_name: u.first_name, last_name: u.last_name, email: u.email, role: u.role || 'student', must_change: on(u.must_change) ? 1 : 0 }; }
 
   /* ---------- helpers ---------- */
+  function setActiveOne(playerId, active) {
+    var p = byId('Players', playerId); if (!p) return null;
+    var u = byId('Families', p.family_id), waiting = active && u && u.role !== 'admin' && !on(u.active) && on(u.must_change);
+    S.update('Players', playerId, { active: active ? 1 : 0 }); syncAccounts(playerId);
+    if (waiting && u.password_hash) { var t = tempPw(); S.update('Families', u.id, { password_hash: hashPw(t) }); return { msg: 'activatednew', tempPw: t, tempFor: u.email }; }
+    return { msg: active ? 'activated' : 'deactivated' };
+  }
   function syncAccounts(playerId) {
     var p = byId('Players', playerId); if (!p) return;
     var u = byId('Families', p.family_id); if (!u || u.role === 'admin') return;
@@ -402,7 +422,7 @@ function makeCore(env) {
     if (!admin && !on(p.active)) return 'inactive';
     if (!admin && !eligible(p, c)) return 'wronggroup';
     if (S.all('Signups').some(function (x) { return eq(x.class_id, classId) && eq(x.player_id, playerId); })) return 'alreadyin';
-    if (taken(classId) >= Number(c.spots)) return 'full';
+    if (!admin && taken(classId) >= Number(c.spots)) return 'full';
     S.insert('Signups', { class_id: c.id, player_id: p.id, added_by: by, created: env.now().date + ' ' + env.now().time });
     return 'joined';
   }
@@ -595,7 +615,6 @@ function makeCore(env) {
     addStudent: function (session, v) {
       var me_ = need(session, true), c = v.class_id ? byId('Classes', v.class_id) : null;
       if (v.class_id && !c) err('That session was deleted.');
-      if (c && taken(c.id) >= Number(c.spots)) err('This session is full.');
       var r = addStudent(v); if (r.error) err(r.error);
       if (c) r.joined = join(c.id, r.playerId, me_.id, true);
       if (r._user) { sendInvite(r._user, s(v.first_name, 60), c ? c.title + ' (' + c.class_date + ')' : ''); delete r._user; }
@@ -618,11 +637,34 @@ function makeCore(env) {
       return out;
     },
     setActive: function (session, playerId, active) {
-      need(session, true); var p = byId('Players', playerId); if (!p) err('Student not found.');
-      var u = byId('Families', p.family_id), waiting = active && u && u.role !== 'admin' && !on(u.active) && on(u.must_change);
-      S.update('Players', playerId, { active: active ? 1 : 0 }); syncAccounts(playerId);
-      if (waiting && u.password_hash) { var t = tempPw(); S.update('Families', u.id, { password_hash: hashPw(t) }); return { msg: 'activatednew', tempPw: t, tempFor: u.email }; }
-      return { msg: active ? 'activated' : 'deactivated' };
+      need(session, true); var r = setActiveOne(playerId, active); if (!r) err('Student not found.'); return r;
+    },
+    // Several students at once from the Students list (the select boxes).
+    setActiveMany: function (session, ids, active) {
+      need(session, true); ids = (Array.isArray(ids) ? ids : []).slice(0, 500);
+      var n = 0, temps = [];
+      ids.forEach(function (id) { var p = byId('Players', id); if (!p || on(p.active) === !!active) return; var r = setActiveOne(id, active); if (r) { n++; if (r.tempPw) temps.push({ tempFor: r.tempFor, tempPw: r.tempPw }); } });
+      return { msg: active ? 'bulkon' : 'bulkoff', count: n, temps: temps };
+    },
+    // Fix a student's details: name, group, notes, and the sign-in account's email, phone and extra emails.
+    editStudent: function (session, playerId, v) {
+      need(session, true); v = v || {}; var p = byId('Players', playerId); if (!p) err('Student not found.');
+      var first = s(v.first_name, 60), last = s(v.last_name, 60); if (!first || !last) err('Enter a first and last name.');
+      var rawG = s(v.grp, 40), grp = pick(rawG); if (rawG && !grp) err('Pick a group from the list.');
+      var u = byId('Families', p.family_id);
+      if (u && u.role !== 'admin' && v.email !== undefined) {
+        var email = s(v.email).toLowerCase(); if (!validEmail(email)) err('Enter a valid email address.');
+        var other = userByEmail(email); if (other && !eq(other.id, u.id)) err(email + ' already signs in to a different account. Use another email, or remove it from that account first.');
+        var extra = cleanEmails(v.other_emails, email), clash = extra.filter(function (x) { var o = userByEmail(x); return o && !eq(o.id, u.id); })[0];
+        if (clash) err(clash + ' already signs in to a different account.');
+        var patchU = { email: email, phone: s(v.phone, 40), other_emails: extra.join(',') };
+        // A one-student account is named after the student, so keep that name in step.
+        if (playersOf(u.id).length === 1 && String(u.first_name).toLowerCase() === String(p.first_name).toLowerCase() && String(u.last_name).toLowerCase() === String(p.last_name).toLowerCase()) { patchU.first_name = first; patchU.last_name = last; }
+        S.update('Families', u.id, patchU);
+      }
+      var patchP = { first_name: first, last_name: last, notes: s(v.notes, 500) }; if (grp) patchP.grp = grp;
+      S.update('Players', playerId, patchP);
+      return 'studentsaved';
     },
     setGroup: function (session, playerId, grp) { need(session, true); grp = pick(grp); if (grp) S.update('Players', playerId, { grp: grp }); return 'groupchanged'; },
     renameStudent: function (session, playerId, first, last) { need(session, true); first = s(first, 60); last = s(last, 60); if (!first || !last) err('Enter a first and last name.'); S.update('Players', playerId, { first_name: first, last_name: last }); return 'namechanged'; },
@@ -645,6 +687,8 @@ if (typeof module !== 'undefined') module.exports = { makeCore: makeCore };
 <script>
 {
 const BOOT = (typeof window !== "undefined" && window.JY_BOOT) || null;
+// Apps Script misreads a double slash inside template strings as a comment, so the site address is built from parts.
+const SITE = (BOOT && BOOT.site) || ["https:", "", "slatedigitalweb.github.io", "jordanyounggolf-site", ""].join("/");
 const GAS = !!(BOOT && typeof google !== "undefined" && google.script && google.script.run);
 const $ = (s, r = document) => r.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -658,7 +702,7 @@ let DEMO = null, ME = { session: "", me: null };
 const mode = () => !ME.me ? "public" : ME.me.role === "admin" ? "admin" : "family";
 const SKEY = "jy-ttp-session";
 function saveSession(x) { ME = { session: x.session, me: x.me }; try { localStorage.setItem(SKEY + (GAS ? "" : "-demo"), x.session); } catch (e) {} }
-function dropSession() { ME = { session: "", me: null }; try { localStorage.removeItem(SKEY + (GAS ? "" : "-demo")); } catch (e) {} }
+function dropSession() { dropCopy(); ME = { session: "", me: null }; try { localStorage.removeItem(SKEY + (GAS ? "" : "-demo")); } catch (e) {} }
 function storedSession() { try { return localStorage.getItem(SKEY + (GAS ? "" : "-demo")) || ""; } catch (e) { return ""; } }
 /*DEMO-START*/
 /* tiny synchronous SHA-256 for the demo (Apps Script uses Google's) */
@@ -683,7 +727,7 @@ function demoEnv() {
       update: (t, id, p) => { const r = tbl(t).find(x => String(x.id) === String(id)); if (r) Object.assign(r, p); save(); },
       remove: (t, pred) => { T[t] = tbl(t).filter(r => !pred(r)); save(); } },
     now: () => { const d = new Date(); return { date: ymd(d), time: String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"), ms: d.getTime() }; },
-    cfg: { groups: ["Junior","Adult","Mini","JrElite"], self: ["Adult","Junior","Mini"], allowSignup: true, requireApproval: false, publicSchedule: true },
+    cfg: { groups: ["Junior","Adult","College"], self: ["Adult","Junior","College"], allowSignup: true, requireApproval: false, publicSchedule: true },
     mail: (to, subject, html) => setTimeout(() => mailPreview(to, subject, html), 60),
     resetLink: t => "#reset=" + t,
     limited: (k, max, peek) => { const n = hits[k] || 0; if (peek) return n >= max; hits[k] = n + 1; return n + 1 > max; },
@@ -698,12 +742,12 @@ function demoEnv() {
     c.ensureAdmin(...DEMO_LOGINS.admin);
     const A = c.login(...DEMO_LOGINS.admin).session;
     const fam = (f, l, e, pw, kids) => { const r = c.signup({ first_name: f, last_name: l, email: e, password: pw, who: "child", p_first: kids[0][0], p_last: l, grp: kids[0][1] }); kids.slice(1).forEach(k => c.familyAddPlayer(r.session, { first_name: k[0], last_name: l, grp: k[1] })); };
-    fam("Pat", "Miller", DEMO_LOGINS.miller[0], DEMO_LOGINS.miller[1], [["Jamie", "Junior"], ["Sam", "Mini"]]);
+    fam("Pat", "Miller", DEMO_LOGINS.miller[0], DEMO_LOGINS.miller[1], [["Jamie", "Junior"], ["Sam", "College"]]);
     fam("Lee", "Park", "lee.park@example.com", "Park-Golf-2026", [["Lee", "Adult"]]);
     fam("Dana", "Cole", "dana.cole@example.com", "Cole-Swings-55", [["Ava", "Junior"]]);
-    c.importRows(A, "Ty, Cole, dana.cole@example.com, JrElite\nRiley, Grant, riley.grant@example.com, Junior", true);
-    [["Mini Golf Basics",2,"10:00","11:00",6,"Mini"],["Junior Range Day",4,"16:00","17:00",4,"Junior"],["JrElite Scoring",6,"15:00","17:00",4,"JrElite"],["Adult Short Game",9,"18:00","19:00",6,"Adult"],
-     ["Junior Putting",11,"16:00","17:00",2,"Junior"],["Mini Golf Basics",16,"10:00","11:00",6,"Mini"],["Adult Course Play",18,"17:00","19:00",4,"Adult"],["Open Practice",23,"12:00","14:00",8,""]]
+    c.importRows(A, "Ty, Cole, dana.cole@example.com, Adult\nRiley, Grant, riley.grant@example.com, Junior", true);
+    [["College Qualifying Prep",2,"10:00","11:00",6,"College"],["Junior Range Day",4,"16:00","17:00",4,"Junior"],["Junior Scoring",6,"15:00","17:00",4,"Junior"],["Adult Short Game",9,"18:00","19:00",6,"Adult"],
+     ["Junior Putting",11,"16:00","17:00",2,"Junior"],["College Course Play",16,"10:00","11:00",6,"College"],["Adult Course Play",18,"17:00","19:00",4,"Adult"],["Open Practice",23,"12:00","14:00",8,""]]
       .forEach(([title, n, st, en, spots, groups], i) => c.saveClass(A, { title, class_date: d(n), start_time: st, end_time: en, spots, groups, location: "Strategic Fox Clubhouse", notes: title === "Junior Putting" ? "Bring your putter. We'll finish with a putting game." : "", status: "published", save_template: i === 1, template_name: "Saturday junior clinic" }));
     c.saveClass(A, { title: "Holiday Clinic (planning)", class_date: d(14), start_time: "13:00", end_time: "15:00", spots: 6, groups: "", status: "draft" });
     const D = c.adminLoad(A), cls = t => D.classes.find(x => x.title === t).id, pl = f => D.players.find(x => x.first_name === f).id;
@@ -735,10 +779,18 @@ function busy(p) {
   p.then(done, done);
   return p;
 }
+async function gunzipB64(b) { const bin = Uint8Array.from(atob(b), c => c.charCodeAt(0)); return new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream("gzip"))).text(); }
+async function gzipB64(str) { const buf = new Uint8Array(await new Response(new Blob([str]).stream().pipeThrough(new CompressionStream("gzip"))).arrayBuffer()); let o = ""; for (let i = 0; i < buf.length; i += 32768) o += String.fromCharCode.apply(null, buf.subarray(i, i + 32768)); return btoa(o); }
+async function decodeAns(r) { if (typeof r !== "string") return r; return JSON.parse(r.startsWith("gz:") ? await gunzipB64(r.slice(3)) : r); }
+/* Saved copy of your last view, so the portal opens instantly; it is refreshed right away in the background. Cleared when you sign out. */
+const DKEY = "jy-ttp-data";
+async function saveCopy() { if (!GAS || !ME.me || !ST.data) return; try { localStorage.setItem(DKEY, JSON.stringify({ s: ME.session.slice(0, 16), z: await gzipB64(JSON.stringify({ me: ME.me, data: ST.data })) })); } catch (e) { try { localStorage.removeItem(DKEY); } catch (x) {} } }
+async function readCopy(sess) { try { const c = JSON.parse(localStorage.getItem(DKEY) || "null"); if (!c || c.s !== sess.slice(0, 16)) return null; return JSON.parse(await gunzipB64(c.z)); } catch (e) { return null; } }
+function dropCopy() { try { localStorage.removeItem(DKEY); } catch (e) {} }
 function call(name, ...args) { return busy(callRaw(name, ...args)); }
 function callRaw(name, ...args) {
   if (!NO_SESSION.includes(name)) args.unshift(ME.session);
-  const p = GAS ? new Promise((ok, no) => google.script.run.withSuccessHandler(r => ok(unpack(typeof r === "string" ? JSON.parse(r) : r))).withFailureHandler(e => no(new Error(String(e && e.message || e).replace(/^(Exception|Error):\s*/, "")))).api(name, args))
+  const p = GAS ? new Promise((ok, no) => google.script.run.withSuccessHandler(r => decodeAns(r).then(x => ok(unpack(x)), no)).withFailureHandler(e => no(new Error(String(e && e.message || e).replace(/^(Exception|Error):\s*/, "")))).api(name, args))
     : new Promise((ok, no) => { try { ok(JSON.parse(JSON.stringify(DEMO.core[name](...args) ?? null))); } catch (e) { no(e); } });
   return p.catch(e => {
     if (e.message === "SIGNED_OUT") { dropSession(); ST.view = "signin"; ST.err = "Please sign in again."; }
@@ -753,7 +805,7 @@ const fmtDate = s => { const p = dateParts(s); return `${p.day}, ${p.month} ${p.
 function fmtTime(hm) { const [h, m] = hm.split(":").map(Number); return `${((h + 11) % 12) + 1}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`; }
 const fmtRange = c => `${fmtTime(c.start_time)} – ${fmtTime(c.end_time)}`;
 const groupList = c => String(c.groups || "").split(",").map(x => x.trim()).filter(Boolean);
-let CFG = { groups: ["Junior","Adult","Mini","JrElite"], self: ["Adult","Junior","Mini"], allowSignup: true };
+let CFG = { groups: ["Junior","Adult","College"], self: ["Adult","Junior","College"], allowSignup: true };
 const gClass = g => `g${Math.max(CFG.groups.indexOf(g), 0) % 6}`;
 const tag = g => `<span class="tag ${gClass(g)}">${esc(g)}</span>`;
 const groupTags = c => { const g = groupList(c); return g.length ? g.map(tag).join(" ") : '<span class="tag all">All players</span>'; };
@@ -763,7 +815,7 @@ const MESSAGES = { joined: "Added! You're on the list.", left: "Removed. That sp
   created: "Session saved.", updated: "Changes saved.", deleted: "Session deleted.", tplsaved: "Session saved, and saved as a template too.", tpldeleted: "Template deleted.",
   activated: "Turned on. This player can be signed up again.", deactivated: "Turned off. If this was the last active player on the account, that family's link stops working.", groupchanged: "Group updated.",
   removed: "Player removed from the session.", added: "Player added to the session.", playeradded: "Player added to your account.", playerpending: "Player added. Jordan will turn them on shortly.",
-  studentadded: "Student added.", studentinvited: "Student added and emailed a link to create their account.", npinvited: "Player added to this session and emailed a link to create their account.", nplinked: "That email already had an account, so the player was added to it and to this session.", invitesent: "Invite emailed. The link lets them create a password and expires in 14 days.", linked: "Student added to the existing account with that email.", pwchanged: "Your password is updated.", namechanged: "Name updated.", pwreset: "Temporary password set.", resetsent: "Password reset link emailed. It works once and expires in 60 minutes.", activatednew: "Turned on. This family has never signed in, so here is a temporary password to send them." };
+  studentadded: "Student added.", studentsaved: "Student details saved.", studentinvited: "Student added and emailed a link to create their account.", npinvited: "Player added to this session and emailed a link to create their account.", nplinked: "That email already had an account, so the player was added to it and to this session.", invitesent: "Invite emailed. The link lets them create a password and expires in 14 days.", linked: "Student added to the existing account with that email.", pwchanged: "Your password is updated.", namechanged: "Name updated.", pwreset: "Temporary password set.", resetsent: "Password reset link emailed. It works once and expires in 60 minutes.", activatednew: "Turned on. This family has never signed in, so here is a temporary password to send them." };
 const flash = (code, kind = "ok") => code && MESSAGES[code] ? `<p class="flash ${kind}" role="status">${esc(MESSAGES[code])}</p>` : "";
 const errBox = m => m ? `<p class="flash err" role="alert">${esc(m)}</p>` : "";
 const groupOptions = (sel, list = CFG.groups, blank = "Choose a group…") => `${blank ? `<option value="">${esc(blank)}</option>` : ""}${list.map(g => `<option ${g === sel ? "selected" : ""}>${esc(g)}</option>`).join("")}`;
@@ -771,12 +823,24 @@ const groupOptions = (sel, list = CFG.groups, blank = "Choose a group…") => `$
 /* ---------- state + routing ---------- */
 const ST = { view: "schedule", month: today().slice(0, 7), filter: "", sel: null, data: null, msg: "", err: "", form: null, sub: "" };
 function go(view, extra = {}) { Object.assign(ST, { view, msg: "", err: "" }, extra); try { if (!GAS) history.replaceState(null, "", "#" + view); } catch (e) {} render(); scrollTo(0, 0); }
+let GEN = 0;
 async function load() {
-  if (mode() === "admin") ST.data = await call("adminLoad");
-  else if (mode() === "family") ST.data = await call("familyView");
-  else ST.data = await call("publicView");
-  if (ST.data.cfg) CFG = ST.data.cfg;
-  ST.loadedAt = Date.now();
+  const g = GEN, d = mode() === "admin" ? await call("adminLoad") : mode() === "family" ? await call("familyView") : await call("publicView");
+  if (g !== GEN) return false; // a change was made while this was loading; a fresher load follows
+  ST.data = d; if (ST.data.cfg) CFG = ST.data.cfg;
+  ST.loadedAt = Date.now(); if (mode() !== "public") saveCopy();
+  return true;
+}
+/* Background refresh after a change: never blocks the screen, and only the newest result is used. */
+let BG = null, BG_AGAIN = false;
+function bgRefresh() {
+  if (BG) { BG_AGAIN = true; return; }
+  const view = ST.view, who = ME.session;
+  QUIET++; const p = load(); QUIET--;
+  BG = p.then(fresh => {
+    const typing = document.activeElement && document.activeElement.matches("input,textarea,select") && document.activeElement.value;
+    if (fresh && ST.view === view && ME.session === who && !typing && !document.querySelector("#modal:not([hidden])")) render();
+  }).catch(() => {}).finally(() => { BG = null; if (BG_AGAIN) { BG_AGAIN = false; bgRefresh(); } });
 }
 // Moving between pages shows what's already loaded straight away, then refreshes in the background
 // and redraws when the new data arrives (unless you're typing in a box). Every change you make reloads right away.
@@ -790,8 +854,35 @@ function refreshSoon() {
     if (ST.view === view && ME.session === who && !typing && !document.querySelector("#modal:not([hidden])")) render();
   }).catch(() => {}).finally(() => { refreshing = null; });
 }
+const byIdIn = (list, id) => (ST.data[list] || []).find(x => String(x.id) === String(id));
+/* Admin changes shown on screen at once (before the server answers). */
+const INSTANT = {
+  rosterAdd: (cid, pid) => { if (ST.data.signups.some(x => String(x.class_id) === String(cid) && String(x.player_id) === String(pid))) return "alreadyin"; ST.data.signups.push({ class_id: cid, player_id: pid }); const c = byIdIn("classes", cid); if (c) c.taken++; return "added"; },
+  rosterRemove: (cid, pid) => { const n = ST.data.signups.length; ST.data.signups = ST.data.signups.filter(x => !(String(x.class_id) === String(cid) && String(x.player_id) === String(pid))); const c = byIdIn("classes", cid); if (c && ST.data.signups.length < n) c.taken--; return "removed"; },
+  setGroup: (pid, grp) => { const p = byIdIn("players", pid); if (p) p.grp = grp; return ""; },
+  publishClass: cid => { const c = byIdIn("classes", cid); if (c) c.status = "published"; return ""; }
+};
+/* Changes that need the server's answer first (temp passwords, counts), then update the screen without a full reload. */
+const AFTER = {
+  setActive: (r, pid, on) => { const p = byIdIn("players", pid); if (p) p.active = on ? 1 : 0; },
+  setActiveMany: (r, ids, on) => { ids.forEach(id => { const p = byIdIn("players", id); if (p) p.active = on ? 1 : 0; }); },
+  renameStudent: (r, pid, f, l) => { const p = byIdIn("players", pid); if (p) { p.first_name = f; p.last_name = l; } }
+};
 async function act(name, args, after) {
-  try { const r = await call(name, ...args); await load(); ST.err = ""; ST.temp = null; if (after) after(r); else { ST.msg = typeof r === "string" ? r : (r && r.msg) || ""; if (r && r.tempPw) ST.temp = r; } }
+  const admin = mode() === "admin" && ST.data;
+  if (admin && INSTANT[name]) {
+    GEN++; ST.err = ""; ST.temp = null; ST.msg = INSTANT[name](...args) || ""; render();
+    try { QUIET++; const p = callRaw(name, ...args); QUIET--; const r = await p; if (after) { after(r); render(); } else if (typeof r === "string" && r !== ST.msg && r !== "added" && r !== "removed") { ST.msg = r; render(); } }
+    catch (e) { ST.msg = ""; ST.err = e.message || String(e); try { GEN++; await load(); } catch (x) {} render(); return; }
+    return bgRefresh();
+  }
+  try {
+    const r = await call(name, ...args); ST.err = ""; ST.temp = null;
+    if (admin && AFTER[name]) { GEN++; AFTER[name](r, ...args); }
+    else if (name !== "whoami" || mode() !== "admin") await load();
+    if (after) after(r); else { ST.msg = typeof r === "string" ? r : (r && r.msg) || ""; if (r && r.tempPw) ST.temp = r; }
+    render(); if (admin) bgRefresh(); return;
+  }
   catch (e) { ST.msg = ""; ST.err = e.message || String(e); }
   render();
 }
@@ -799,14 +890,14 @@ async function act(name, args, after) {
 /* ---------- layout ---------- */
 function layout(body, { bare = false } = {}) {
   const link = (v, label) => `<a data-go="${v}" ${ST.view === v || (v === "a-sessions" && ST.view.startsWith("a-") && !["a-students","a-import","a-emails","a-student"].includes(ST.view)) || (v === "a-students" && ["a-students","a-import","a-emails","a-student"].includes(ST.view)) ? 'aria-current="page"' : ""}>${label}</a>`;
-  const nav = mode() === "admin" ? `<nav class="nav" aria-label="Main"><a class="site" href="https://slatedigitalweb.github.io/jordanyounggolf-site/" target="_top" rel="noopener">← Website</a>${link("schedule", "Schedule")}${link("a-sessions", "Sessions")}${link("a-students", "Students")}<a class="site" href="https://slatedigitalweb.github.io/jordanyounggolf-site/swing.html" target="_top" rel="noopener">Swing Room</a><button class="linkbtn" data-signout>Sign out</button></nav>`
-    : mode() === "family" ? `<nav class="nav" aria-label="Main"><a class="site" href="https://slatedigitalweb.github.io/jordanyounggolf-site/" target="_top" rel="noopener">← Website</a>${link("schedule", "Schedule")}${link("family", "My family")}<a class="site" href="https://slatedigitalweb.github.io/jordanyounggolf-site/swing.html" target="_top" rel="noopener">Swing Room</a><button class="linkbtn" data-signout>Sign out</button></nav>`
-    : `<nav class="nav" aria-label="Main"><a class="site" href="https://slatedigitalweb.github.io/jordanyounggolf-site/" target="_top" rel="noopener">← Website</a>${link("schedule", "Schedule")}<a class="btn small" data-go="signin">Sign in</a></nav>`;
+  const nav = mode() === "admin" ? `<nav class="nav" aria-label="Main"><a class="site" href="${SITE}" target="_top" rel="noopener">← Website</a>${link("schedule", "Schedule")}${link("a-sessions", "Sessions")}${link("a-students", "Students")}<a class="site" href="${SITE}swing.html" target="_top" rel="noopener">Swing Room</a><button class="linkbtn" data-signout>Sign out</button></nav>`
+    : mode() === "family" ? `<nav class="nav" aria-label="Main"><a class="site" href="${SITE}" target="_top" rel="noopener">← Website</a>${link("schedule", "Schedule")}${link("family", "My family")}<a class="site" href="${SITE}swing.html" target="_top" rel="noopener">Swing Room</a><button class="linkbtn" data-signout>Sign out</button></nav>`
+    : `<nav class="nav" aria-label="Main"><a class="site" href="${SITE}" target="_top" rel="noopener">← Website</a>${link("schedule", "Schedule")}<a class="btn small" data-go="signin">Sign in</a></nav>`;
   const qs = mode() === "admin" ? `<div class="qs" role="search"><input type="search" id="qs-in" placeholder="Find a student by name, email or phone" aria-label="Find a student" autocomplete="off" role="combobox" aria-autocomplete="list" aria-controls="qs-list" aria-expanded="false"><div class="qs-list" id="qs-list" role="listbox" hidden></div></div>` : "";
   return bare ? body : `<header class="top"><a class="brand" data-go="schedule">${MONO}<span><b>${APP}</b><small>Jordan Young Golf</small></span></a>${qs}${nav}</header><main>${body}</main><footer class="foot">${APP} · Jordan Young Golf</footer>`;
 }
 function authShell(inner) {
-  return `<div class="auth"><section class="auth-art"><a class="brand" data-go="schedule">${MONO}<span><b>${APP}</b><small>Jordan Young Golf</small></span></a><a class="site" href="https://slatedigitalweb.github.io/jordanyounggolf-site/" target="_top" rel="noopener">← Back to website</a>
+  return `<div class="auth"><section class="auth-art"><a class="brand" data-go="schedule">${MONO}<span><b>${APP}</b><small>Jordan Young Golf</small></span></a><a class="site" href="${SITE}" target="_top" rel="noopener">← Back to website</a>
     <div><h1>Train together.<br>Get better faster.</h1><p class="lede">See every upcoming team session, tap ✚ to grab a spot, and manage the whole family from one account.</p></div>
     <span class="flag biglogo" aria-hidden="true"></span>
   </section><section class="auth-form">${inner}</section></div>`;
@@ -858,7 +949,7 @@ function signupPage() {
 /* ---------- schedule ---------- */
 function spotsMeter(taken, spots) {
   const left = Math.max(spots - taken, 0), dots = spots <= 12 ? `<span class="dots">${Array.from({ length: spots }, (_, i) => `<i class="${i < taken ? "on" : ""}"></i>`).join("")}</span>` : "";
-  return `<span class="spots" aria-label="${taken} of ${spots} spots taken">${dots}<b>${left === 0 ? "Full" : `${left} of ${spots} open`}</b></span>`;
+  return `<span class="spots" aria-label="${taken} of ${spots} spots taken">${dots}<b>${taken > spots ? `Full +${taken - spots} extra` : left === 0 ? "Full" : `${left} of ${spots} open`}</b></span>`;
 }
 const shift = (m, by) => { let [y, mm] = m.split("-").map(Number); mm += by; if (mm < 1) { mm = 12; y--; } if (mm > 12) { mm = 1; y++; } return `${y}-${String(mm).padStart(2, "0")}`; };
 function players() { return mode() === "family" ? ST.data.players : []; }
@@ -967,12 +1058,13 @@ function rosterPage() {
   const ids = ST.data.signups.filter(x => String(x.class_id) === String(c.id)).map(x => String(x.player_id));
   const roster = ST.data.players.filter(p => ids.includes(String(p.id))).sort((a, b) => nameOf(a).localeCompare(nameOf(b)));
   const gl = groupList(c), avail = ST.data.players.filter(p => p.active && !ids.includes(String(p.id)) && (!gl.length || gl.includes(p.grp))).sort((a, b) => nameOf(a).localeCompare(nameOf(b)));
+  RAV = ST.data.players.filter(p => !ids.includes(String(p.id))).sort((a, b) => nameOf(a).localeCompare(nameOf(b)));
   const emails = [...new Set(roster.map(p => famOf(p).email).filter(Boolean))];
   return layout(`<div class="narrow"><p><a data-go="a-sessions" class="back">← All sessions</a></p><h1>${esc(c.title)}</h1><p class="ptime big">${esc(fmtDate(c.class_date))} · ${esc(fmtRange(c))}${c.location ? `<span>${esc(c.location)}</span>` : ""}</p><p>${groupTags(c)} ${spotsMeter(roster.length, c.spots)}</p>
     ${flash(ST.msg, ["full","wronggroup","closed","alreadyin"].includes(ST.msg) ? "err" : "ok")}${errBox(ST.err)}
     <div class="card flush">${roster.length ? `<table class="stack"><thead><tr><th>Player</th><th>Group</th><th>Account email</th><th></th></tr></thead><tbody>${roster.map(p => `<tr><td data-l="Player"><strong>${esc(nameOf(p))}</strong></td><td data-l="Group">${p.grp ? tag(p.grp) : ""}</td><td data-l="Email">${esc(famOf(p).email || "")}</td><td data-l=""><button class="btn ghost small" data-rremove="${esc(p.id)}">Remove</button></td></tr>`).join("")}</tbody></table>` : '<p class="pad muted">No one has signed up yet.</p>'}</div>
     ${emails.length ? `<p class="small muted">Emails for this session (paste into BCC): <code>${esc(emails.join(", "))}</code></p>` : ""}
-    ${roster.length < c.spots && avail.length ? `<form class="card inline add-to" data-form="rosteradd"><label>Add a player<select name="player_id" required><option value="">Choose a player…</option>${avail.map(p => `<option value="${esc(p.id)}">${esc(nameOf(p))} (${esc(p.grp)})</option>`).join("")}</select></label><button class="btn">Add</button></form>` : ""}${roster.length < c.spots ? newPlayerBox(c) : ""}</div>`);
+    ${`<div class="card add-to"><label for="ra-in">Add a player</label><div class="ra"><input type="search" id="ra-in" placeholder="Start typing a name or email…" autocomplete="off" role="combobox" aria-autocomplete="list" aria-controls="ra-list" aria-expanded="false"><div class="qs-list ra-list" id="ra-list" role="listbox" hidden></div></div><p class="small muted" style="margin:8px 0 0">Search everyone. Tap a player to add them, even if the session is full or they’re in another group.</p></div>`}${newPlayerBox(c)}</div>`);
 }
 
 function newStudentFields(classGroups) {
@@ -983,23 +1075,42 @@ function newPlayerBox(c) {
   return `<details class="card add newp" ${ST.err && ST.np ? "open" : ""}><summary><b>Add a new player</b> <span class="muted small">not in the student list yet</span></summary><form class="grid-form" data-form="addstudent" data-class="${esc(c.id)}">${newStudentFields(groupList(c))}<p class="end muted small">They're added to the student list and this session, and get an email to create their password. If that email already has an account (a parent with another child here), the player is added to it instead.</p><div class="end"><button class="btn">Add to session and email invite</button></div></form></details>`;
 }
 /* ---------- admin: students ---------- */
+function picked() { if (!(ST.picked instanceof Set)) ST.picked = new Set(); return ST.picked; }
+function bulkBar() {
+  const n = picked().size, all = ST.shownIds || [], more = all.length > n && n > 0 && (ST.pageIds || []).every(id => picked().has(id)) && all.some(id => !picked().has(id));
+  return `<div id="bulkbar" class="bulkbar" ${n ? "" : "hidden"}><b>${n} selected</b>${more ? `<button class="linkbtn" data-pickshown="1">Select all ${all.length} that match</button>` : ""}<span class="spacer"></span><button class="btn small" data-bulk="0">Make inactive</button><button class="btn small ghost" data-bulk="1">Make active</button><button class="btn small ghost" data-pickclear="1">Clear</button></div>`;
+}
+function syncPicks() { const b = $("#bulkbar"); if (b) b.outerHTML = bulkBar(); document.querySelectorAll("[data-pick]").forEach(x => { x.checked = picked().has(x.dataset.pick); x.closest("tr")?.classList.toggle("picked", x.checked); }); const a = $("[data-pickall]"); if (a) a.checked = (ST.pageIds || []).length > 0 && ST.pageIds.every(id => picked().has(id)); }
+function editModal(id) {
+  const p = ST.data.players.find(x => String(x.id) === String(id)); if (!p) return; const fam = famOf(p) || {}, others = ST.data.players.filter(x => String(x.family_id) === String(p.family_id) && x.id !== p.id);
+  openModal(`<h2 style="margin-top:0">Edit ${esc(nameOf(p))}</h2><form class="grid-form" data-form="editstu" data-pid="${esc(p.id)}" style="margin-top:8px">
+    <label>First name<input name="first_name" value="${esc(p.first_name)}" required autocomplete="off"></label><label>Last name<input name="last_name" value="${esc(p.last_name)}" required autocomplete="off"></label>
+    <label>Group<select name="grp">${groupOptions(p.grp, CFG.groups, p.grp ? "" : "No group yet")}</select></label><label>Phone <span class="opt">(optional)</span><input type="tel" name="phone" value="${esc(fam.phone || "")}"></label>
+    <label class="end">Sign-in email<input type="email" name="email" value="${esc(fam.email || "")}" required autocomplete="off"></label>
+    ${others.length ? `<p class="end muted small" style="margin:-6px 0 0">This email is shared with ${others.map(x => esc(x.first_name)).join(", ")}, so changing it changes their sign-in too.</p>` : ""}
+    <label class="end">Other emails that can sign in <span class="opt">(optional, separate with commas)</span><input name="other_emails" value="${esc(String(fam.other_emails || "").split(",").filter(Boolean).join(", "))}" autocomplete="off"></label>
+    <label class="end">Notes <span class="opt">(only you see these)</span><textarea name="notes" rows="2">${esc(p.notes || "")}</textarea></label>
+    <div class="end btnrow"><button class="btn">Save changes</button><button type="button" class="btn ghost" data-close>Cancel</button></div></form>`);
+}
 function studentsPage() {
   const f = ST.sf || { q: "", grp: "", show: "all" }, n = ST.data.today;
   const upcoming = id => ST.data.signups.filter(x => String(x.player_id) === String(id) && (ST.data.classes.find(c => String(c.id) === String(x.class_id)) || {}).class_date >= n.date).length;
   let rows = ST.data.players.slice().sort((a, b) => nameOf(a).toLowerCase().localeCompare(nameOf(b).toLowerCase()));
   if (f.q) rows = rows.filter(p => (p.first_name + " " + p.last_name + " " + p.last_name + " " + p.first_name + " " + (famOf(p).email || "") + " " + (famOf(p).other_emails || "")).toLowerCase().includes(f.q.toLowerCase().trim()));
   if (f.grp === "none") rows = rows.filter(p => !p.grp); else if (f.grp) rows = rows.filter(p => p.grp === f.grp); if (f.show === "active") rows = rows.filter(p => p.active); if (f.show === "inactive") rows = rows.filter(p => !p.active);
-  const body = rows.slice(((ST.page || 1) - 1) * 100, (ST.page || 1) * 100).map(p => { const fam = famOf(p); return `<tr class="${p.active ? "" : "off"}"><td data-l="Name"><a data-go="a-student" data-id="${esc(p.id)}"><strong>${esc(nameOf(p))}</strong></a></td>
+  const body = rows.slice(((ST.page || 1) - 1) * 100, (ST.page || 1) * 100).map(p => { const fam = famOf(p); return `<tr class="${p.active ? "" : "off"}${picked().has(String(p.id)) ? " picked" : ""}"><td data-l="" class="pickcell"><input type="checkbox" class="pick" data-pick="${esc(p.id)}" ${picked().has(String(p.id)) ? "checked" : ""} aria-label="Select ${esc(nameOf(p))}"></td><td data-l="Name"><a data-go="a-student" data-id="${esc(p.id)}"><strong>${esc(nameOf(p))}</strong></a> <button class="linkbtn editbtn" data-edit="${esc(p.id)}" aria-label="Edit ${esc(nameOf(p))}">Edit</button></td>
     <td data-l="Group"><select class="gsel-in" data-grp="${esc(p.id)}" aria-label="Group for ${esc(p.first_name)}" style="margin:0;min-height:38px;padding:6px 10px;width:auto;font-size:14.5px">${groupOptions(p.grp, CFG.groups, p.grp ? "" : "None")}</select></td>
     <td data-l="Account email"><div class="acct"><a href="mailto:${esc(fam.email)}">${esc(fam.email || "")}</a>${fam.must_change ? ' <span class="tag warn">temp password</span>' : fam.has_pw ? "" : ' <span class="tag all">no password yet</span>'}<details class="more"><summary>${fam.has_pw ? "Reset password" : "Invite / password"}</summary>${fam.has_pw ? "" : `<button class="btn small" data-invite="${esc(fam.id)}">Email them an invite</button> `}<button class="btn small ghost" data-emailreset="${esc(fam.id)}">Email them a reset link</button><p class="muted small" style="margin:6px 0 0">or set a temporary password:</p><form data-form="temppw" data-uid="${esc(fam.id)}" style="display:flex;gap:6px;margin-top:6px"><input name="temp" placeholder="Leave blank to make one" minlength="8" autocomplete="off" aria-label="Temporary password for ${esc(fam.email)}" style="margin:0;min-height:38px;font-size:14px"><button class="btn small">Set</button></form></details></div></td>
     <td data-l="Upcoming" class="num">${upcoming(p.id)}</td>
     <td data-l="Active"><button class="toggle ${p.active ? "on" : ""}" role="switch" aria-checked="${p.active ? "true" : "false"}" data-active="${esc(p.id)}" data-to="${p.active ? 0 : 1}"><span></span>${p.active ? "Active" : "Inactive"}</button></td></tr>`; }).join("");
+  const pageIds = rows.slice(((ST.page || 1) - 1) * 100, (ST.page || 1) * 100).map(p => String(p.id)); ST.pageIds = pageIds; ST.shownIds = rows.map(p => String(p.id));
   const total = rows.length, act = rows.filter(p => p.active).length, PER = 100, pages = Math.max(1, Math.ceil(total / PER)), pg = Math.min(ST.page || 1, pages);
   const pager = pages > 1 ? `<div class="btnrow" style="justify-content:center;margin:14px 0">${pg > 1 ? `<button class="btn ghost small" data-page="${pg - 1}">← Previous</button>` : ""}<span class="muted small">Page ${pg} of ${pages}</span>${pg < pages ? `<button class="btn ghost small" data-page="${pg + 1}">Next →</button>` : ""}</div>` : "";
   return layout(`<div class="wrap"><div class="headrow"><div><h1>Students</h1><p class="muted">${total} shown · ${act} active · A–Z by last name</p></div><div class="btnrow"><button class="btn" data-addstu="1">+ Add student</button><button class="btn ghost" data-go="a-emails">Group email lists</button><button class="btn ghost" data-go="a-import">Import a list</button></div></div>
     <form class="search card" data-form="sfilter"><input type="search" name="q" value="${esc(f.q)}" placeholder="Search name or email" aria-label="Search students"><select name="grp" aria-label="Group">${groupOptions(f.grp, CFG.groups, "All groups")}<option value="none" ${f.grp === "none" ? "selected" : ""}>No group yet</option></select><select name="show" aria-label="Show"><option value="all" ${f.show === "all" ? "selected" : ""}>Active and inactive</option><option value="active" ${f.show === "active" ? "selected" : ""}>Active only</option><option value="inactive" ${f.show === "inactive" ? "selected" : ""}>Inactive only</option></select><button class="btn ghost">Filter</button></form>
     ${flash(ST.msg)}${errBox(ST.err)}${ST.temp ? `<p class="flash ok">Temporary password for <b>${esc(ST.temp.tempFor)}</b>: <code>${esc(ST.temp.tempPw)}</code>. Share it privately. They'll choose their own the first time they sign in.</p>` : ""}
-    ${rows.length ? `<div class="card flush"><table class="stack"><thead><tr><th>Name</th><th>Group</th><th>Account email</th><th class="num">Upcoming</th><th>Active</th></tr></thead><tbody>${body}</tbody></table></div>${pager}` : `<div class="empty card"><p>${f.q || f.grp || f.show !== "all" ? "No students match." : "No students yet. Add one below or import your list."}</p></div>`}
+    ${bulkBar()}${ST.bulkTemps && ST.bulkTemps.length ? `<div class="flash ok">New temporary passwords (share them privately):<ul style="margin:6px 0 0">${ST.bulkTemps.map(t => `<li><b>${esc(t.tempFor)}</b>: <code>${esc(t.tempPw)}</code></li>`).join("")}</ul></div>` : ""}
+    ${rows.length ? `<div class="card flush"><table class="stack"><thead><tr><th class="pickcell"><input type="checkbox" data-pickall="1" ${pageIds.length && pageIds.every(id => picked().has(id)) ? "checked" : ""} aria-label="Select everyone on this page"></th><th>Name</th><th>Group</th><th>Account email</th><th class="num">Upcoming</th><th>Active</th></tr></thead><tbody>${body}</tbody></table></div>${pager}` : `<div class="empty card"><p>${f.q || f.grp || f.show !== "all" ? "No students match." : "No students yet. Add one below or import your list."}</p></div>`}
     <details class="card add" id="addstu" ${ST.err || ST.openAdd ? "open" : ""}><summary><b>Add a student</b></summary><form class="grid-form" data-form="addstudent">${newStudentFields()}<label class="end check"><input type="checkbox" name="invite" checked> Email them a link to create their account <span class="opt">(recommended)</span></label><p class="end muted small">Unticked, you'll get a temporary password to send them yourself. If that email already has an account (a parent with another child here), the student is added to that same account.</p><div class="end"><button class="btn">Add student</button></div></form></details></div>`);
 }
 function studentDetail() {
@@ -1007,21 +1118,21 @@ function studentDetail() {
   const fam = famOf(st), sibs = ST.data.players.filter(p => String(p.family_id) === String(st.family_id) && p.id !== st.id), n = ST.data.today;
   const mine = ST.data.signups.filter(x => String(x.player_id) === String(st.id)).map(x => ST.data.classes.find(c => String(c.id) === String(x.class_id))).filter(Boolean).sort((a, b) => (a.class_date + a.start_time).localeCompare(b.class_date + b.start_time));
   const up = mine.filter(c => c.class_date >= n.date), past = mine.filter(c => c.class_date < n.date).reverse();
-  const open = ST.data.classes.filter(c => c.class_date >= n.date && c.taken < c.spots && !mine.includes(c) && (!groupList(c).length || groupList(c).includes(st.grp))).sort((a, b) => (a.class_date + a.start_time).localeCompare(b.class_date + b.start_time));
+  const open = ST.data.classes.filter(c => c.class_date >= n.date && !mine.includes(c)).sort((a, b) => (a.class_date + a.start_time).localeCompare(b.class_date + b.start_time));
   const row = (c, rm) => { const p = dateParts(c.class_date); return `<li><span class="when sm"><span>${esc(p.day.slice(0, 3))}</span><b>${p.d}</b><span>${esc(p.month.slice(0, 3))}</span></span><span class="sinfo"><b>${esc(c.title)}</b><span class="muted small">${esc(fmtRange(c))}${c.location ? " · " + esc(c.location) : ""}${c.status === "draft" ? " · Draft" : ""} · ${c.taken} of ${c.spots} spots</span></span>${rm ? `<button class="btn ghost small" data-sremove="${esc(c.id)}">Remove</button>` : ""}</li>`; };
   return layout(`<div class="wrap"><p><a data-go="a-students" class="back">← Students</a></p>
     <div class="shead"><span class="avatar lg">${esc(st.first_name[0] || "")}${esc(st.last_name[0] || "")}</span><div class="sh-text"><h1>${esc(st.first_name)} ${esc(st.last_name)}</h1><p>${st.grp ? tag(st.grp) : '<span class="tag all">No group yet</span>'} <span class="status-pill ${st.active ? "on" : ""}">${st.active ? "Active" : "Inactive"}</span></p></div>
       <div class="sh-toggle"><button class="toggle ${st.active ? "on" : ""}" role="switch" aria-checked="${st.active ? "true" : "false"}" data-active="${esc(st.id)}" data-to="${st.active ? 0 : 1}"><span></span>${st.active ? "Active" : "Inactive"}</button></div></div>
     ${flash(ST.msg, ["full","wronggroup","closed","alreadyin"].includes(ST.msg) ? "err" : "ok")}${errBox(ST.err)}${ST.temp ? `<p class="flash ok">Temporary password for <b>${esc(ST.temp.tempFor)}</b>: <code>${esc(ST.temp.tempPw)}</code>. Share it privately. They'll choose their own the first time they sign in.</p>` : ""}
     <div class="sgrid">
-      <section class="card"><h2>Details</h2><form class="row2 tight" data-form="rename"><label>First name<input name="first_name" value="${esc(st.first_name)}" required></label><label>Last name<input name="last_name" value="${esc(st.last_name)}" required></label><div class="end"><button class="btn ghost small">Save name</button></div></form>
+      <section class="card"><h2 style="display:flex;justify-content:space-between;align-items:center;gap:10px">Details <button class="btn ghost small" data-edit="${esc(st.id)}">Edit all details</button></h2><form class="row2 tight" data-form="rename"><label>First name<input name="first_name" value="${esc(st.first_name)}" required></label><label>Last name<input name="last_name" value="${esc(st.last_name)}" required></label><div class="end"><button class="btn ghost small">Save name</button></div></form>
         <label style="margin-top:14px">Group<select data-grp="${esc(st.id)}">${groupOptions(st.grp, CFG.groups, st.grp ? "" : "Choose a group…")}</select></label>${st.notes ? `<p class="notes" style="margin:14px 0 0"><b>Import notes:</b> ${esc(st.notes)}</p>` : ""}<p class="muted small" style="margin:14px 0 0">In the portal since ${esc(String(st.created || "").slice(0, 10))}</p></section>
       <section class="card"><h2>Sign-in account</h2><div class="acctcard"><p class="ae"><a href="mailto:${esc(fam.email)}">${esc(fam.email || "")}</a> ${fam.active ? (fam.must_change ? '<span class="tag warn">Temp password</span>' : '<span class="tag g0">Can sign in</span>') : '<span class="tag all">Can\'t sign in yet</span>'}</p>
         ${fam.other_emails ? `<p class="small" style="margin:0 0 4px">Also signs in with: ${fam.other_emails.split(",").filter(Boolean).map(e => esc(e)).join(", ")}</p>` : ""}${fam.has_pw ? "" : '<p class="muted small" style="margin:0 0 6px">No password yet. They set one with "Forgot your password?" on the sign-in page, or you can email them a reset link.</p>'}
         ${fam.phone ? `<p class="small" style="margin:0 0 4px">📞 <a href="tel:${esc(fam.phone)}">${esc(fam.phone)}</a></p>` : ""}${sibs.length ? `<p class="muted small" style="margin:0 0 6px">Also on this account: ${sibs.map(p => `<a data-go="a-student" data-id="${esc(p.id)}">${esc(p.first_name)} ${esc(p.last_name)}</a>`).join(", ")}</p>` : ""}
         <details class="more"><summary>Reset password</summary><button class="btn small ghost" data-emailreset="${esc(fam.id)}">Email them a reset link</button><p class="muted small" style="margin:6px 0 0">or set a temporary password:</p><form data-form="temppw" data-uid="${esc(fam.id)}" style="display:flex;gap:6px;margin-top:6px"><input name="temp" placeholder="Leave blank to make one" minlength="8" autocomplete="off" aria-label="Temporary password for ${esc(fam.email)}" style="margin:0;min-height:38px;font-size:14px"><button class="btn small">Set</button></form></details></div></section>
       <section class="card"><h2>Upcoming sessions (${up.length})</h2>${up.length ? `<ul class="slist">${up.map(c => row(c, true)).join("")}</ul>` : '<p class="muted">Not signed up for anything coming up.</p>'}
-        ${open.length ? `<form class="inline" data-form="sadd" style="margin-top:12px"><label>Add to a session<select name="class_id" required><option value="">Choose a session…</option>${open.map(c => `<option value="${esc(c.id)}">${esc(fmtDate(c.class_date))} · ${esc(fmtTime(c.start_time))} · ${esc(c.title)}${c.status === "draft" ? " (draft)" : ""}</option>`).join("")}</select></label><button class="btn">Add</button></form>` : ""}</section>
+        ${open.length ? `<form class="inline" data-form="sadd" style="margin-top:12px"><label>Add to a session<select name="class_id" required><option value="">Choose a session…</option>${open.map(c => `<option value="${esc(c.id)}">${esc(fmtDate(c.class_date))} · ${esc(fmtTime(c.start_time))} · ${esc(c.title)}${c.status === "draft" ? " (draft)" : ""}${c.taken >= c.spots ? " (full)" : ""}</option>`).join("")}</select></label><button class="btn">Add</button></form>` : ""}</section>
       <section class="card"><h2>Past sessions (${past.length})</h2>${past.length ? `<ul class="slist">${past.map(c => row(c, false)).join("")}</ul>` : '<p class="muted">None yet.</p>'}</section>
     </div></div>`);
 }
@@ -1067,7 +1178,7 @@ function render() {
   if (!GAS) renderDemoBar();
 }
 document.addEventListener("click", async e => {
-  const t = e.target.closest("[data-go],[data-sel],[data-month],[data-filter],[data-join],[data-leave],[data-publish],[data-deltpl],[data-delclass],[data-rremove],[data-active],[data-emailreset],[data-eg],[data-copy],[data-signout],[data-as],[data-page],[data-sremove],[data-invite],[data-addstu]");
+  const t = e.target.closest("[data-go],[data-sel],[data-month],[data-filter],[data-join],[data-leave],[data-publish],[data-deltpl],[data-delclass],[data-rremove],[data-active],[data-emailreset],[data-eg],[data-copy],[data-signout],[data-as],[data-page],[data-sremove],[data-invite],[data-addstu],[data-edit],[data-bulk],[data-pickclear],[data-pickshown]");
   if (!t) return;
   if (t.tagName === "A" || t.tagName === "BUTTON") e.preventDefault();
   const d = t.dataset;
@@ -1096,6 +1207,11 @@ document.addEventListener("click", async e => {
   if ("active" in d) return act("setActive", [d.active, d.to === "1"], r => { ST.msg = r.msg; ST.temp = r.tempPw ? r : null; });
   if ("emailreset" in d) return act("emailReset", [d.emailreset]);
   if ("invite" in d) return act("emailInvite", [d.invite]);
+  if ("edit" in d) return editModal(d.edit);
+  if ("pickclear" in d) { picked().clear(); return syncPicks(); }
+  if ("pickshown" in d) { (ST.shownIds || []).forEach(id => picked().add(id)); return syncPicks(); }
+  if ("bulk" in d) { const ids = [...picked()], on = d.bulk === "1"; if (!ids.length) return;
+    return act("setActiveMany", [ids, on], r => { MESSAGES.bulk = r.count ? `${r.count} student${r.count === 1 ? "" : "s"} marked ${on ? "active" : "inactive"}.` : `Those students were already ${on ? "active" : "inactive"}.`; ST.msg = "bulk"; ST.bulkTemps = r.temps || []; picked().clear(); }); }
   if ("addstu" in d) { const el = $("#addstu"); if (el) { el.open = true; el.scrollIntoView({ behavior: "smooth", block: "start" }); setTimeout(() => el.querySelector("input")?.focus(), 300); } return; }
   if ("eg" in d) { ST.eg = d.eg; return render(); }
   if ("page" in d) { ST.page = +d.page; render(); return scrollTo(0, 0); }
@@ -1105,6 +1221,8 @@ document.addEventListener("click", async e => {
   if ("as" in d) return demoAs(d.as);
 });
 document.addEventListener("change", e => {
+  const pk = e.target.closest("[data-pick]"); if (pk) { pk.checked ? picked().add(pk.dataset.pick) : picked().delete(pk.dataset.pick); return syncPicks(); }
+  const pa = e.target.closest("[data-pickall]"); if (pa) { (ST.pageIds || []).forEach(id => pa.checked ? picked().add(id) : picked().delete(id)); return syncPicks(); }
   const g = e.target.closest("[data-grp]"); if (g) return act("setGroup", [g.dataset.grp, g.value]);
   const u = e.target.closest("[data-usetpl]"); if (u && u.value) { const tp = ST.data.templates.find(z => String(z.id) === u.value); ST.form = { ...tp, id: undefined, class_date: ST.form?.class_date || "" }; render(); }
   const o = e.target.closest("[name=spots_other]"); if (o && o.value) document.querySelectorAll("[name=spots]").forEach(r => r.checked = false);
@@ -1136,6 +1254,7 @@ document.addEventListener("submit", async e => {
     if (kind === "rosteradd") return act("rosterAdd", [ST.id, v.player_id]);
     if (kind === "sadd") return act("rosterAdd", [v.class_id, ST.id]);
     if (kind === "rename") return act("renameStudent", [ST.id, v.first_name, v.last_name]);
+    if (kind === "editstu") { const pid = f.dataset.pid; try { await call("editStudent", pid, v); } catch (er) { let b = f.querySelector(".flash.err"); if (!b) { b = document.createElement("p"); b.className = "flash err end"; f.prepend(b); } b.textContent = er.message || String(er); [...f.querySelectorAll("button")].forEach(x => x.disabled = false); return; } closeModal(); GEN++; ST.err = ""; ST.msg = "studentsaved"; render(); return bgRefresh(); }
     if (kind === "addstudent") { const cls = f.dataset.class || ""; ST.np = !!cls; const body = { ...v, invite: cls ? true : !!v.invite }; if (cls) body.class_id = cls;
       return act("addStudent", [body], r => { ST.np = false; ST.msg = r.invited ? (cls ? "npinvited" : "studentinvited") : r.linked ? (cls ? "nplinked" : "linked") : "studentadded"; ST.lastInvite = r.inviteTo || ""; if (r.tempPw) ST.temp = { tempPw: r.tempPw, tempFor: v.email }; }); }
     if (kind === "import") { ST.importText = v.rows; ST.importInactive = !!v.inactive; ST.importNoPw = !!v.nopw; try { ST.results = await call("importRows", v.rows, !!v.inactive, !!v.nopw); await load(); ST.err = ""; } catch (er) { ST.err = er.message; } render(); return; }
@@ -1152,6 +1271,24 @@ function qsMatches(text) {
   const hits = ST.data.players.filter(p => { const f = famOf(p), hay = [p.first_name, p.last_name, p.first_name + " " + p.last_name, p.last_name + " " + p.first_name, f.email || "", f.other_emails || "", String(f.phone || "").replace(/\D/g, "")].join(" ").toLowerCase(); return words.every(w => hay.includes(w.replace(/[^\w@.+-]/g, "")) || (w.replace(/\D/g, "").length >= 3 && hay.includes(w.replace(/\D/g, "")))); });
   return hits.sort((a, b) => nameOf(a).localeCompare(nameOf(b)));
 }
+let RAV = [], RAG = [], raSel = -1;
+function raHits(q) { const t = String(q || "").trim().toLowerCase(); if (t.length < 1) return null; const w = t.split(/\s+/); return RAV.filter(p => { const ws = (p.first_name + " " + p.last_name + " " + (famOf(p).email || "") + " " + (p.grp || "")).toLowerCase().split(/[\s@.,_-]+/); return w.every(x => ws.some(y => y.startsWith(x))); }); }
+function raAdd(id) { $("#ra-list").hidden = true; act("rosterAdd", [ST.id, id]); }
+document.addEventListener("input", e => {
+  if (e.target.id !== "ra-in") return;
+  const box = $("#ra-list"), hits = raHits(e.target.value); raSel = -1;
+  if (!hits) { box.hidden = true; e.target.setAttribute("aria-expanded", "false"); return; }
+  box.innerHTML = hits.length ? hits.slice(0, 8).map(p => `<a class="qs-item" role="option" data-raid="${esc(p.id)}"><b>${esc(nameOf(p))} ${p.grp ? tag(p.grp) : ""}${p.active ? "" : ' <span class="tag all">Inactive</span>'}</b><span>${esc(famOf(p).email || "")}</span></a>`).join("") + (hits.length > 8 ? `<div class="qs-item"><span>${hits.length - 8} more match. Keep typing to narrow it down.</span></div>` : "") : `<div class="qs-item"><span>No one matches. Use "Add a new player" below.</span></div>`;
+  box.hidden = false; e.target.setAttribute("aria-expanded", "true");
+});
+document.addEventListener("keydown", e => {
+  if (e.target.id !== "ra-in") return;
+  const items = [...document.querySelectorAll("#ra-list [data-raid]")];
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); raSel = Math.max(0, Math.min(items.length - 1, raSel + (e.key === "ArrowDown" ? 1 : -1))); items.forEach((a, i) => a.classList.toggle("on", i === raSel)); }
+  if (e.key === "Enter") { e.preventDefault(); const it = items[raSel >= 0 ? raSel : 0]; if (it && (items.length === 1 || raSel >= 0)) raAdd(it.dataset.raid); }
+  if (e.key === "Escape") $("#ra-list").hidden = true;
+});
+document.addEventListener("click", e => { const a = e.target.closest("[data-raid]"); if (a) { e.preventDefault(); raAdd(a.dataset.raid); } else if (!e.target.closest(".ra") && $("#ra-list")) $("#ra-list").hidden = true; });
 document.addEventListener("input", e => {
   if (e.target.id !== "qs-in") return;
   const box = $("#qs-list"), hits = qsMatches(e.target.value); qsSel = -1;
@@ -1183,7 +1320,7 @@ function mailNote(email) { ST.msg = ""; $("#app").insertAdjacentHTML("afterbegin
 /* ---------- sign-in helpers ---------- */
 async function afterSignIn() { ST.err = ""; ST.sel = null; ST.filter = ""; await load(); if (ME.me.must_change) return go("password"); if (GAS && BOOT.next === "swing") return swingHop(); go(mode() === "admin" ? "a-sessions" : "schedule"); }
 // Came from the Swing Room's sign-in button: one tap takes them back (browsers only let a tap leave the portal's frame).
-function swingHop() { $("#app").innerHTML = layout(authShell(`<h2>You're signed in</h2><p class="muted">Hi ${esc(ME.me.first_name || "")}. Your Swing Room uses this same account.</p><p><a class="btn" style="width:100%" href="https://slatedigitalweb.github.io/jordanyounggolf-site/swing.html" target="_top">Continue to the Swing Room</a></p><p class="switch"><a data-go="schedule">Or stay in the Team Training Portal</a></p>`), { bare: true }); }
+function swingHop() { $("#app").innerHTML = layout(authShell(`<h2>You're signed in</h2><p class="muted">Hi ${esc(ME.me.first_name || "")}. Your Swing Room uses this same account.</p><p><a class="btn" style="width:100%" href="${SITE}swing.html" target="_top">Continue to the Swing Room</a></p><p class="switch"><a data-go="schedule">Or stay in the Team Training Portal</a></p>`), { bare: true }); }
 async function openReset(t) { ST.resetToken = t; const r = await call("resetCheck", t); ST.resetEmail = r.email || ""; ST.err = ""; go("reset"); }
 function clearResetUrl() { ST.resetToken = ""; try { if (!GAS) history.replaceState(null, "", location.pathname); } catch (e) {} }
 
@@ -1205,6 +1342,19 @@ async function demoAs(who) {
   else { const env = demoEnv(); DEMO = { env, core: makeCore(env) }; }
   const stored = storedSession();
   let first = null; // live portal: who you are and your data come back in one trip
+  const copy = GAS && stored && !BOOT.reset && !BOOT.next ? await readCopy(stored) : null;
+  if (copy && copy.me && !copy.me.must_change) {
+    ME = { session: stored, me: copy.me }; ST.data = copy.data; if (ST.data.cfg) CFG = ST.data.cfg;
+    ST.view = mode() === "admin" ? "a-sessions" : "schedule"; render();
+    try { QUIET++; const p = callRaw("boot"); QUIET--; const b = await p;
+      if (!b.me) { dropSession(); ST.data = null; await load(); ST.view = "signin"; return render(); }
+      ME = { session: stored, me: b.me }; if (b.me.must_change) { ST.view = "password"; return render(); }
+      ST.data = b.data; if (ST.data.cfg) CFG = ST.data.cfg; ST.loadedAt = Date.now(); saveCopy();
+      const typing = document.activeElement && document.activeElement.matches("input,textarea,select") && document.activeElement.value;
+      if (!typing && !document.querySelector("#modal:not([hidden])")) render();
+    } catch (e) {}
+    return;
+  }
   if (stored) { ME.session = stored; try { if (GAS) { first = await call("boot"); if (first.me) ME = { session: stored, me: first.me }; } else { const m = await call("whoami"); if (m) ME = { session: stored, me: m }; } } catch (e) {} if (!ME.me) dropSession(); }
   const resetTok = GAS ? BOOT.reset : (location.hash.match(/reset=([a-f0-9]{64})/) || [])[1]; ST.welcome = GAS ? !!BOOT.welcome : /welcome=1/.test(location.hash);
   try { if (first && first.me) { ST.data = first.data; if (ST.data.cfg) CFG = ST.data.cfg; ST.loadedAt = Date.now(); } else await load(); } catch (e) { dropSession(); await load(); }
