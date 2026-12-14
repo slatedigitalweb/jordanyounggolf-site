@@ -701,19 +701,21 @@ addEventListener("keydown", e => {
 
 /* ---------- student page ---------- */
 let SFILE = null, SRATE = null;
+// The hidden file picker lives inside the drop box, which is rebuilt after each pick. Keep a handle on it so it can be put back.
+const FILE_IN = $("file");
 $("rate").innerHTML = [1, 2, 3, 4, 5].map(n => `<button type="button" data-r="${n}" aria-pressed="false">${n}</button>`).join("");
 $("rate").addEventListener("click", e => { const b = e.target.closest("[data-r]"); if (!b) return; SRATE = +b.dataset.r; [...$("rate").children].forEach(x => x.setAttribute("aria-pressed", x === b)); });
-const pickFile = f => { if (!f || !f.type.startsWith("video")) { $("upMsg").textContent = "That file isn't a video."; return; } if (f.size > 200e6) { $("upMsg").textContent = "That video is over 200 MB. Trim it to just the swing and try again."; return; } SFILE = f; $("drop").innerHTML = `<video src="${URL.createObjectURL(f)}" muted playsinline autoplay loop></video><span>${esc(f.name)} · ${(f.size / 1e6).toFixed(1)} MB. Tap to change.</span>`; $("drop").appendChild($("file")); $("upMsg").textContent = ""; };
-$("drop").addEventListener("click", e => { if (e.target.id !== "file") $("file").click(); });
-$("drop").addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("file").click(); } });
-$("file").addEventListener("change", e => pickFile(e.target.files[0]));
+const pickFile = f => { if (!f || !f.type.startsWith("video")) { $("upMsg").textContent = "That file isn't a video."; return; } if (f.size > 200e6) { $("upMsg").textContent = "That video is over 200 MB. Trim it to just the swing and try again."; return; } SFILE = f; $("drop").innerHTML = `<video src="${URL.createObjectURL(f)}" muted playsinline autoplay loop></video><span>${esc(f.name)} · ${(f.size / 1e6).toFixed(1)} MB. Tap to change.</span>`; $("drop").appendChild(FILE_IN); $("upMsg").textContent = ""; };
+$("drop").addEventListener("click", e => { if (e.target !== FILE_IN) FILE_IN.click(); });
+$("drop").addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); FILE_IN.click(); } });
+FILE_IN.addEventListener("change", e => { pickFile(e.target.files[0]); e.target.value = ""; });
 ["dragover", "dragenter"].forEach(ev => $("drop").addEventListener(ev, e => { e.preventDefault(); $("drop").classList.add("over"); }));
 ["dragleave", "drop"].forEach(ev => $("drop").addEventListener(ev, e => { e.preventDefault(); $("drop").classList.remove("over"); if (ev === "drop") pickFile(e.dataTransfer.files[0]); }));
 $("upf").addEventListener("submit", async e => {
   e.preventDefault(); if (!SFILE) { $("upMsg").textContent = "Pick a swing video first."; return; }
   $("send").disabled = true; $("bar").classList.remove("hide"); $("upMsg").textContent = "Uploading…";
   try { await api.studentSubmit({ club: $("club").value, angle: $("angle").value, selfRating: SRATE, felt: $("felt").value.trim() }, SFILE, p => $("bari").style.width = Math.round(p * 100) + "%");
-    $("bari").style.width = "100%"; $("upMsg").textContent = "Sent. Jordan will review it and his notes will appear below."; SFILE = null; $("felt").value = ""; $("drop").innerHTML = `<b>Send another swing</b><span>Drop a video or tap to choose.</span>`; $("drop").appendChild($("file")); renderStudent(true);
+    $("bari").style.width = "100%"; $("upMsg").textContent = "Sent. Jordan will review it and his notes will appear below."; SFILE = null; $("felt").value = ""; $("drop").innerHTML = `<b>Send another swing</b><span>Drop a video or tap to choose.</span>`; $("drop").appendChild(FILE_IN); renderStudent(true);
   } catch (er) { $("upMsg").textContent = "Upload didn't go through: " + er.message; }
   $("send").disabled = false; setTimeout(() => $("bar").classList.add("hide"), 1500);
 });
