@@ -4,18 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Swing Room · Jordan Young Golf</title>
-<link rel="icon" type="image/png" sizes="64x64" href="img/logo-64.png">
+<link rel="icon" type="image/png" sizes="64x64" href="https://slatedigitalweb.github.io/jordanyounggolf-site/img/logo-64.png">
 <meta name="claude:search" content="A golf coaching portal where students upload swing videos and a coach reviews them. The coach scrubs frame by frame, draws plane lines, angles and circles on the swing, asks AI for a first look, then edits and saves timestamped notes the student can read. Dark film-room look with turf green and flag red, like a video analysis app or coaching locker.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Manrope:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Manrope:wght@400;500;600;700;800&display=swap">
 <style>
 /* VOICE: a coach's lesson tee: short, plain, encouraging
    IDEA: the launch-monitor bay; a dark hitting bay with the swing on the big screen and the coach's clipboard beside it
    PICTURE: the swing video itself, large, with drawings over it
    COLOUR and TYPE: bay charcoal-green, turf green for "keep it", flag red for "work on", range-ball white; Archivo condensed + Inter
    LAYOUT: top bar, left tool rail, video stage, right notes panel; dashboard and student pages in one calm column */
-:root{color-scheme:dark;--bg:#141412;--p1:#1c1b19;--p2:#24231f;--p3:#2e2c27;--line:#3b3830;--ink:#f4f0e7;--mut:#aba393;--turf:#c9ad6a;--turf2:#8a7a4f;--flag:#ef5a43;--sky:#d9c48f;--h:"Manrope",system-ui,sans-serif;--serif:"Fraunces",Georgia,serif;--b:"Manrope",system-ui,sans-serif}
+:root{color-scheme:dark;--bg:#141412;--p1:#1c1b19;--p2:#24231f;--p3:#2e2c27;--line:#3b3830;--ink:#f4f0e7;--mut:#aba393;--turf:#c9ad6a;--turf2:#8a7a4f;--flag:#ef5a43;--sky:#d9c48f;--h:"Manrope",system-ui,sans-serif;--serif:"EB Garamond",Georgia,serif;--b:"Manrope",system-ui,sans-serif}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--b);overflow-x:clip}
@@ -51,7 +51,7 @@ a.btn,a.btn:visited{color:var(--ink)}.dhead .ball.logo-av{background:none;box-sh
 .spacer{flex:1}
 </style>
 <header class="top" id="top">
-  <a class="logo" href="#reviews" id="logo"><img src="img/logo-128.png" alt="" width="38" height="38"><span>Swing Room</span></a>
+  <a class="logo" href="#reviews" id="logo"><img src="https://slatedigitalweb.github.io/jordanyounggolf-site/img/logo-128.png" alt="" width="38" height="38"><span>Swing Room</span></a>
   <span class="demo" id="demoBadge">Demo with sample students</span>
 </header>
 
@@ -87,13 +87,14 @@ a.btn,a.btn:visited{color:var(--ink)}.dhead .ball.logo-av{background:none;box-sh
 @media (max-width:640px){.cb{grid-template-columns:1fr}.cb>div+div{border-left:0;border-top:1px solid #e2dccd}.srow,.addf{grid-template-columns:1fr}}
 </style>
 <main class="dash hide" id="vReviews" aria-labelledby="rt">
-  <div class="dhead"><div class="ball logo-av" aria-hidden="true"><img src="img/logo-128.png" alt=""></div><div><small>Coach Jordan</small><h1 id="rt">Swing reviews</h1></div></div>
+  <div class="dhead"><div class="ball logo-av" aria-hidden="true"><img src="https://slatedigitalweb.github.io/jordanyounggolf-site/img/logo-128.png" alt=""></div><div><small>Coach Jordan</small><h1 id="rt">Swing reviews</h1></div></div>
   <div class="pills" role="tablist" id="rtabs">
     <button role="tab" data-t="needs" aria-selected="true">Needs my review (<span id="nNeeds">0</span>)</button>
     <button role="tab" data-t="students" aria-selected="false">Students (<span id="nStud">0</span>)</button>
     <button role="tab" data-t="sessions" aria-selected="false">All swings</button>
   </div>
   <button class="btn wide" id="openRoom">Open the Swing Room</button>
+  <button class="btn wide" id="upFor">Upload a video for a student</button>
   <div id="rbody" class="slist"></div>
 </main>
 
@@ -242,6 +243,17 @@ a.btn,a.btn:visited{color:var(--ink)}.dhead .ball.logo-av{background:none;box-sh
 .rate button{flex:1;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--p2);font:800 18px var(--h)}
 .rate button[aria-pressed=true]{background:var(--turf);color:#1c1b19;border-color:var(--turf)}
 .bar{height:8px;border-radius:999px;background:var(--p3);overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--turf);transition:width .2s}
+.splay{background:var(--p1);border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;gap:12px;scroll-margin-top:12px}
+.sphead{display:flex;justify-content:space-between;align-items:start;gap:12px}.sphead h2{font-size:24px;margin:0;text-transform:uppercase}.sphead span{color:var(--mut);font-size:13px}
+.spv{position:relative;background:#0b0b0a;border-radius:10px;overflow:hidden}.spv video{display:block;width:100%;max-height:70svh;background:#0b0b0a}
+.spv canvas{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
+.spmsg{position:absolute;inset:0;margin:0;display:grid;place-items:center;text-align:center;padding:20px;color:var(--mut);font-size:14px}
+.sphint{margin:0;color:var(--mut);font-size:13px}
+.spn{margin:0;padding:0;list-style:none;display:grid;gap:8px}
+.spn li button{all:unset;box-sizing:border-box;cursor:pointer;width:100%;display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:8px;align-items:start;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font-size:14px}
+.spn li button:hover,.spn li button[aria-current=true]{border-color:var(--turf);background:var(--p2)}
+.spn li button:focus-visible{outline:2px solid var(--turf);outline-offset:2px}
+.mine .watch{justify-self:start}.mine .from{color:var(--turf);font-weight:700;font-size:12px;letter-spacing:.06em;text-transform:uppercase}
 .mine{display:grid;gap:12px}
 .mine article{background:var(--p1);border:1px solid var(--line);border-radius:12px;padding:14px 16px;display:grid;gap:8px}
 .mine header{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
@@ -271,6 +283,12 @@ a.btn,a.btn:visited{color:var(--ink)}.dhead .ball.logo-av{background:none;box-sh
     <button class="btn go" id="send" style="justify-content:center;min-height:48px">Send to Jordan</button>
     <span class="demo" id="upMsg" role="status"></span>
   </form>
+  <section class="splay hide" id="sPlay" aria-labelledby="spT">
+    <div class="sphead"><div><h2 id="spT"></h2><span id="spS"></span></div><button class="btn" id="spClose">Close</button></div>
+    <div class="spv"><video id="sv" playsinline controls preload="metadata"></video><canvas id="svc" aria-hidden="true"></canvas><p class="spmsg hide" id="spMsg"></p></div>
+    <p class="sphint">Tap a note to jump to that moment and see Jordan's drawing.</p>
+    <ol class="spn" id="spN"></ol>
+  </section>
   <section class="mine" aria-labelledby="mt"><h2 id="mt" style="font-size:28px;text-transform:uppercase">Your swings</h2><div class="mine" id="mine"></div></section>
 </main>
 
@@ -291,7 +309,7 @@ a.btn,a.btn:visited{color:var(--ink)}.dhead .ball.logo-av{background:none;box-sh
 <script>
 {
 /* ---------- boot + helpers ---------- */
-const BOOT = /*BOOT*/null/*END*/;           // Apps Script replaces this with {mode, key|token}
+const BOOT = window.SW_BOOT || null; // the live portal puts its settings here           // Apps Script replaces this with {mode, key|token}
 const GAS = !!(BOOT && typeof google !== "undefined" && google.script && google.script.run);
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -323,6 +341,13 @@ let DB;
 try { DB = JSON.parse(localStorage.getItem(DEMO_KEY)) || demoSeed(); } catch (e) { DB = demoSeed(); }
 const persist = () => { try { const keep = { ...DB, sessions: DB.sessions.map(s => s.video && s.video.startsWith("blob:") ? { ...s, video: "" } : s) }; localStorage.setItem(DEMO_KEY, JSON.stringify(keep)); } catch (e) {} };
 
+function demoEmail(s, st) {
+  const nn = DB.notes.filter(n => n.sessionId === s.id && n.approved).sort((a, b) => a.t - b.t);
+  return `To: ${st.email || "(no email on file)"}\nSubject: ${s.origin === "coach" ? "Jordan posted a video for you" : "Jordan reviewed your swing"} · ${s.club}\n\nHi ${(st.name || "").split(" ")[0]},\n\n` +
+    (s.origin === "coach" ? `I posted a ${s.club} video for you with my notes.` : `I've reviewed your ${s.club} swing.`) + `\n\n` +
+    nn.map(n => `${fmt(n.t)}  ${n.type === "work" ? "Work on" : "Keep it"}: ${n.text.replace(/\n/g, " · ")}`).join("\n") +
+    `\n\nWatch it with my drawings: [your Swing Room link]\n\nJordan`;
+}
 const api = GAS ? {
   load: () => run("apiLoad", BOOT.key),
   saveSession: s => run("apiSaveSession", BOOT.key, s),
@@ -331,6 +356,7 @@ const api = GAS ? {
   deleteNote: id => run("apiDeleteNote", BOOT.key, id),
   addStudent: s => run("apiAddStudent", BOOT.key, s),
   email: id => run("apiEmailNotes", BOOT.key, id),
+  complete: id => run("apiComplete", BOOT.key, id),
   videoSrc: async s => { if (!s.fileId) return ""; const tok = await run("apiVideoToken", BOOT.key); const r = await fetch("https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(s.fileId) + "?alt=media", { headers: { Authorization: "Bearer " + tok } }); if (!r.ok) throw new Error("Drive said " + r.status); return URL.createObjectURL(await r.blob()); },
   analyze: (s, frames, meta) => run("apiAnalyze", BOOT.key, s.id, frames, meta),
   studentLoad: () => run("apiStudentLoad", BOOT.token),
@@ -343,9 +369,13 @@ const api = GAS ? {
   deleteNote: async id => { DB.notes = DB.notes.filter(n => n.id !== id); persist(); },
   addStudent: async s => { const st = { id: uid(), token: uid(), ...s }; DB.students.push(st); persist(); return st; },
   email: async () => ({ demo: true }),
+  complete: async id => { const s = DB.sessions.find(x => x.id === id); s.status = "reviewed"; s.doneAt = today(); persist(); const st = DB.students.find(x => x.id === s.studentId) || {}; return { demo: true, emailed: !!st.email, to: st.email, preview: demoEmail(s, st) }; },
   videoSrc: async s => s.video || "",
   analyze: demoAnalyze,
-  studentLoad: async () => { const st = DB.students.find(x => x.token === CUR.token) || DB.students[0]; return { student: st, sessions: DB.sessions.filter(s => s.studentId === st.id), notes: DB.notes.filter(n => n.approved) }; },
+  studentLoad: async () => { const st = DB.students.find(x => x.token === CUR.token) || DB.students[0];
+    const sessions = DB.sessions.filter(s => s.studentId === st.id && !(s.origin === "coach" && s.status !== "reviewed")).map(s => ({ ...s, videoUrl: s.video || "" }));
+    const done = sessions.filter(s => s.status === "reviewed").map(s => s.id);
+    return { student: st, sessions, notes: DB.notes.filter(n => n.approved && done.includes(n.sessionId)) }; },
   studentSubmit: async (meta, file) => { const st = DB.students.find(x => x.token === CUR.token) || DB.students[0]; const s = { id: uid(), studentId: st.id, title: meta.club + " swing", date: today(), status: "new", coachRating: null, checkpoints: {}, video: URL.createObjectURL(file), ...meta }; DB.sessions.unshift(s); persist(); return s; }
 };
 
@@ -406,17 +436,17 @@ function route() {
 addEventListener("hashchange", route);
 
 /* ---------- reviews dashboard ---------- */
-function renderTopReviews() { $("top").innerHTML = `<a class="logo" href="#reviews"><img src="img/logo-128.png" alt="" width="38" height="38"><span>Swing Room</span></a>${GAS ? "" : '<span class="demo">Demo with sample students</span><span class="spacer"></span><a class="btn" href="index.html" style="text-decoration:none">Back to website</a><button class="btn" id="toStu">Student view</button>'}`; if (!GAS) $("toStu").onclick = () => { location.hash = "student"; }; }
+function renderTopReviews() { $("top").innerHTML = `<a class="logo" href="#reviews"><img src="https://slatedigitalweb.github.io/jordanyounggolf-site/img/logo-128.png" alt="" width="38" height="38"><span>Swing Room</span></a>${GAS ? "" : '<span class="demo">Demo with sample students</span><span class="spacer"></span><a class="btn" href="index.html" style="text-decoration:none">Back to website</a><button class="btn" id="toStu">Student view</button>'}`; if (!GAS) $("toStu").onclick = () => { location.hash = "student"; }; }
 const stuName = id => (DB.students.find(s => s.id === id) || {}).name || "Student";
 const notesOf = id => DB.notes.filter(n => n.sessionId === id).sort((a, b) => a.t - b.t);
 function card(s) {
   const nn = notesOf(s.id), drafts = nn.filter(n => !n.approved).length;
   const coach = s.status === "reviewed"
-    ? `<span class="score">${esc(s.coachRating ?? "-")}<em> / 5</em></span><p>${nn.filter(n => n.approved).length} notes sent${drafts ? `, ${drafts} AI drafts` : ""}.</p>`
-    : `<p><i>Not reviewed yet.</i>${drafts ? ` ${drafts} AI draft notes waiting.` : ""}</p>`;
+    ? `${s.origin === "coach" ? "" : `<span class="score">${esc(s.coachRating ?? "-")}<em> / 5</em></span>`}<p>Done. ${nn.filter(n => n.approved).length} notes sent${drafts ? `, ${drafts} AI drafts` : ""}.</p>`
+    : `<p><i>${s.origin === "coach" ? "Not sent yet." : "Not reviewed yet."}</i>${nn.filter(n => n.approved).length ? ` ${nn.filter(n => n.approved).length} notes so far.` : ""}${drafts ? ` ${drafts} AI draft notes waiting.` : ""}</p>`;
   return `<div class="card"><div class="ch"><b>${esc(nice(s.date))}</b><span>${esc(s.club)} · ${esc(s.angle)}</span></div>
-  <div class="cb"><div><small>Student</small><span class="score">${esc(s.selfRating ?? "-")}<em> / 5</em></span><p>${esc(s.felt)}</p></div><div><small>Coach Jordan</small>${coach}</div></div>
-  <div class="cact"><button class="btn go" data-open="${esc(s.id)}">${s.status === "reviewed" ? "Open in Swing Room" : "Review in Swing Room"}</button><button class="btn" data-del="${esc(s.id)}">Delete swing</button></div></div>`;
+  <div class="cb"><div>${s.origin === "coach" ? `<small>Posted by Jordan</small><p>${esc(s.title || "Video for " + stuName(s.studentId))}</p>` : `<small>Student</small><span class="score">${esc(s.selfRating ?? "-")}<em> / 5</em></span><p>${esc(s.felt)}</p>`}</div><div><small>Coach Jordan</small>${coach}</div></div>
+  <div class="cact"><button class="btn go" data-open="${esc(s.id)}">${s.status === "reviewed" ? "Open in Swing Room" : s.origin === "coach" ? "Finish in Swing Room" : "Review in Swing Room"}</button><button class="btn" data-del="${esc(s.id)}">Delete swing</button></div></div>`;
 }
 function renderReviews() {
   const needs = DB.sessions.filter(s => s.status !== "reviewed");
@@ -430,11 +460,12 @@ function renderReviews() {
 }
 $("rtabs").addEventListener("click", e => { const t = e.target.closest("button"); if (t) { CUR.tab = t.dataset.t; renderReviews(); } });
 $("openRoom").onclick = () => { location.hash = "room"; };
+$("upFor").onclick = () => { CUR.pendingNew = true; if (location.hash === "#room") renderRoom(); else location.hash = "room"; };
 $("rbody").addEventListener("click", async e => {
   const o = e.target.closest("[data-open]"), d = e.target.closest("[data-del]"), l = e.target.closest("[data-link]");
   if (o) { CUR.sid = o.dataset.open; location.hash = "room"; }
   if (d && await confirmBox("Delete this swing?", "The video and its notes are removed from the portal.")) { await api.deleteSession(d.dataset.del); if (GAS) DB = await api.load(); renderReviews(); }
-  if (l) { const link = GAS ? BOOT.base + "?s=" + l.dataset.link : "Demo link for " + l.dataset.link + ": open #student"; try { await navigator.clipboard.writeText(link); toast("Upload link copied"); } catch (er) { infoBox("Upload link", link); } }
+  if (l) { const link = GAS ? (BOOT.page || BOOT.base) + "?s=" + l.dataset.link : "Demo link for " + l.dataset.link + ": open #student"; try { await navigator.clipboard.writeText(link); toast("Upload link copied"); } catch (er) { infoBox("Upload link", link); } }
 });
 $("rbody").addEventListener("submit", async e => {
   e.preventDefault(); const name = $("an").value.trim(); if (!name) return;
@@ -469,33 +500,42 @@ $("widths").addEventListener("click", e => { const b = e.target.closest("[data-w
 
 /* ---------- swing room: video ---------- */
 const v1 = $("v1"), v2 = $("v2"), cv = $("cv"), cx = cv.getContext("2d");
+let RC = cv, RV = v1, RX = cx; // the canvas, video and context the shape renderer draws on (room by default)
 const FPS = 30;
 let SES = null;
 function vbox() { // the video's drawn rectangle inside the canvas, in CSS px
-  const W = cv.clientWidth, H = cv.clientHeight, vw = v1.videoWidth || 16, vh = v1.videoHeight || 9, k = Math.min(W / vw, H / vh);
+  const W = RC.clientWidth, H = RC.clientHeight, vw = RV.videoWidth || 16, vh = RV.videoHeight || 9, k = Math.min(W / vw, H / vh);
   return { x: (W - vw * k) / 2, y: (H - vh * k) / 2, w: vw * k, h: vh * k };
 }
 const toN = (x, y) => { const b = vbox(); return [(x - b.x) / b.w, (y - b.y) / b.h]; };
 const toP = ([nx, ny]) => { const b = vbox(); return [b.x + nx * b.w, b.y + ny * b.h]; };
 function sizeCv() { const r = devicePixelRatio || 1; cv.width = cv.clientWidth * r; cv.height = cv.clientHeight * r; cx.setTransform(r, 0, 0, r, 0, 0); draw(); }
 const roCv = new ResizeObserver(sizeCv); roCv.observe(cv);
-function arrowHead(a, b, w) { const ang = Math.atan2(b[1] - a[1], b[0] - a[0]), L = 10 + w * 2; cx.beginPath(); cx.moveTo(b[0], b[1]); cx.lineTo(b[0] - L * Math.cos(ang - .45), b[1] - L * Math.sin(ang - .45)); cx.lineTo(b[0] - L * Math.cos(ang + .45), b[1] - L * Math.sin(ang + .45)); cx.closePath(); cx.fill(); }
+function arrowHead(a, b, w) { const ang = Math.atan2(b[1] - a[1], b[0] - a[0]), L = 10 + w * 2; RX.beginPath(); RX.moveTo(b[0], b[1]); RX.lineTo(b[0] - L * Math.cos(ang - .45), b[1] - L * Math.sin(ang - .45)); RX.lineTo(b[0] - L * Math.cos(ang + .45), b[1] - L * Math.sin(ang + .45)); RX.closePath(); RX.fill(); }
 function drawShape(s) {
-  cx.strokeStyle = s.c; cx.fillStyle = s.c; cx.lineWidth = s.w; cx.lineCap = cx.lineJoin = "round";
+  RX.strokeStyle = s.c; RX.fillStyle = s.c; RX.lineWidth = s.w; RX.lineCap = RX.lineJoin = "round";
   const P = s.p.map(toP);
-  if (s.k === "pen") { cx.beginPath(); P.forEach((p, i) => i ? cx.lineTo(...p) : cx.moveTo(...p)); cx.stroke(); }
+  if (s.k === "pen") { RX.beginPath(); P.forEach((p, i) => i ? RX.lineTo(...p) : RX.moveTo(...p)); RX.stroke(); }
   if (s.k === "line" || s.k === "arrow") { if (P.length < 2) return; let [a, b] = P;
-    if (s.k === "line") { const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1, e = 4000; cx.save(); cx.setLineDash([10, 7]); cx.globalAlpha = .55; cx.beginPath(); cx.moveTo(a[0] - dx / L * e, a[1] - dy / L * e); cx.lineTo(b[0] + dx / L * e, b[1] + dy / L * e); cx.stroke(); cx.restore(); }
-    cx.beginPath(); cx.moveTo(...a); cx.lineTo(...b); cx.stroke(); if (s.k === "arrow") arrowHead(a, b, s.w); }
-  if (s.k === "angle") { if (P.length < 2) return; cx.beginPath(); cx.moveTo(...P[1]); cx.lineTo(...P[0]); if (P[2]) cx.lineTo(...P[2]); cx.stroke();
-    if (P[2]) { const b = vbox(), vw = v1.videoWidth || 16, vh = v1.videoHeight || 9; const a1 = Math.atan2((s.p[1][1] - s.p[0][1]) * vh, (s.p[1][0] - s.p[0][0]) * vw), a2 = Math.atan2((s.p[2][1] - s.p[0][1]) * vh, (s.p[2][0] - s.p[0][0]) * vw);
-      let d = Math.abs(a2 - a1) * 180 / Math.PI; if (d > 180) d = 360 - d; cx.beginPath(); cx.arc(P[0][0], P[0][1], 26, Math.min(a1, a2), Math.max(a1, a2), Math.abs(a2 - a1) > Math.PI); cx.stroke();
+    if (s.k === "line") { const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1, e = 4000; RX.save(); RX.setLineDash([10, 7]); RX.globalAlpha = .55; RX.beginPath(); RX.moveTo(a[0] - dx / L * e, a[1] - dy / L * e); RX.lineTo(b[0] + dx / L * e, b[1] + dy / L * e); RX.stroke(); RX.restore(); }
+    RX.beginPath(); RX.moveTo(...a); RX.lineTo(...b); RX.stroke(); if (s.k === "arrow") arrowHead(a, b, s.w); }
+  if (s.k === "angle") { if (P.length < 2) return; RX.beginPath(); RX.moveTo(...P[1]); RX.lineTo(...P[0]); if (P[2]) RX.lineTo(...P[2]); RX.stroke();
+    if (P[2]) { const b = vbox(), vw = RV.videoWidth || 16, vh = RV.videoHeight || 9; const a1 = Math.atan2((s.p[1][1] - s.p[0][1]) * vh, (s.p[1][0] - s.p[0][0]) * vw), a2 = Math.atan2((s.p[2][1] - s.p[0][1]) * vh, (s.p[2][0] - s.p[0][0]) * vw);
+      let d = Math.abs(a2 - a1) * 180 / Math.PI; if (d > 180) d = 360 - d; RX.beginPath(); RX.arc(P[0][0], P[0][1], 26, Math.min(a1, a2), Math.max(a1, a2), Math.abs(a2 - a1) > Math.PI); RX.stroke();
       label(Math.round(d) + "°", P[0][0] + 30, P[0][1] - 10, s.c); void b; } }
-  if (s.k === "circle" && P[1]) { cx.beginPath(); cx.ellipse((P[0][0] + P[1][0]) / 2, (P[0][1] + P[1][1]) / 2, Math.abs(P[1][0] - P[0][0]) / 2, Math.abs(P[1][1] - P[0][1]) / 2, 0, 0, 7); cx.stroke(); }
-  if (s.k === "box" && P[1]) cx.strokeRect(P[0][0], P[0][1], P[1][0] - P[0][0], P[1][1] - P[0][1]);
+  if (s.k === "circle" && P[1]) { RX.beginPath(); RX.ellipse((P[0][0] + P[1][0]) / 2, (P[0][1] + P[1][1]) / 2, Math.abs(P[1][0] - P[0][0]) / 2, Math.abs(P[1][1] - P[0][1]) / 2, 0, 0, 7); RX.stroke(); }
+  if (s.k === "box" && P[1]) RX.strokeRect(P[0][0], P[0][1], P[1][0] - P[0][0], P[1][1] - P[0][1]);
   if (s.k === "text") label(s.t, P[0][0], P[0][1], s.c, 18);
 }
-function label(t, x, y, c, size = 15) { cx.font = `700 ${size}px Inter,sans-serif`; const w = cx.measureText(t).width; cx.fillStyle = "rgba(5,9,7,.78)"; cx.fillRect(x - 5, y - size, w + 10, size + 8); cx.fillStyle = c === "#111111" ? "#fff" : c; cx.fillText(t, x, y); }
+function label(t, x, y, c, size = 15) { RX.font = `700 ${size}px Inter,sans-serif`; const w = RX.measureText(t).width; RX.fillStyle = "rgba(5,9,7,.78)"; RX.fillRect(x - 5, y - size, w + 10, size + 8); RX.fillStyle = c === "#111111" ? "#fff" : c; RX.fillText(t, x, y); }
+function paint(c, video, all) { // draws a list of shapes over a video on any canvas
+  const prev = [RC, RV, RX]; RC = c; RV = video; RX = c.getContext("2d");
+  const W = c.clientWidth, H = c.clientHeight; RX.clearRect(0, 0, W, H);
+  const spots = all.filter(s => s.k === "spot" && s.p[1]);
+  if (spots.length) { RX.save(); RX.fillStyle = "rgba(0,0,0,.58)"; RX.beginPath(); RX.rect(0, 0, W, H); spots.forEach(s => { const [a, b] = s.p.map(toP), r = Math.hypot(b[0] - a[0], b[1] - a[1]); RX.moveTo(a[0] + r, a[1]); RX.arc(a[0], a[1], r, 0, 7, true); }); RX.fill("evenodd"); RX.restore(); }
+  all.filter(s => s.k !== "spot").forEach(drawShape);
+  [RC, RV, RX] = prev;
+}
 function draw() {
   const W = cv.clientWidth, H = cv.clientHeight; cx.clearRect(0, 0, W, H);
   const all = D.draft ? D.shapes.concat([D.draft]) : D.shapes;
@@ -575,16 +615,35 @@ function showPNote() { const n = D.activeNote && DB.notes.find(x => x.id === D.a
 function sessionOptions() { return DB.sessions.filter(s => s.studentId === CUR.stu).sort((a, b) => b.date.localeCompare(a.date)).map(s => `<option value="${esc(s.id)}" ${s.id === CUR.sid ? "selected" : ""}>${esc(nice(s.date))} · ${esc(s.club)}</option>`).join(""); }
 function renderTopRoom() {
   const top = $("top");
-  top.innerHTML = `<a class="logo" href="#reviews"><img src="img/logo-128.png" alt="" width="38" height="38"><span>Swing Room</span></a>
+  top.innerHTML = `<a class="logo" href="#reviews"><img src="https://slatedigitalweb.github.io/jordanyounggolf-site/img/logo-128.png" alt="" width="38" height="38"><span>Swing Room</span></a>
    <select id="pickStu" aria-label="Student">${DB.students.map(s => `<option value="${esc(s.id)}" ${s.id === CUR.stu ? "selected" : ""}>${esc(s.name)}</option>`).join("")}</select>
    <select id="pickSes" aria-label="Swing">${sessionOptions() || "<option>No swings yet</option>"}</select>
    <button class="btn" id="newS">+ New swing</button><button class="btn" id="editS">Edit</button>
-   <span class="spacer"></span>${GAS ? "" : '<span class="demo">Demo</span>'}<button class="btn" id="toRev">Swing reviews</button>`;
+   <span class="spacer"></span>${GAS ? "" : '<span class="demo">Demo</span>'}<button class="btn" id="toRev">Swing reviews</button>
+   ${SES ? `<button class="btn go" id="doneS">${SES.status === "reviewed" ? "Send update to student" : "Done · send to student"}</button>` : ""}`;
   $("pickStu").onchange = e => { CUR.stu = e.target.value; const f = DB.sessions.find(s => s.studentId === CUR.stu); CUR.sid = f ? f.id : null; renderRoom(); };
   $("pickSes").onchange = e => { CUR.sid = e.target.value; renderRoom(); };
   $("newS").onclick = newSwingBox; $("editS").onclick = () => SES && editSwingBox(SES);
   $("toRev").onclick = () => { location.hash = "reviews"; };
+  if ($("doneS")) $("doneS").onclick = finishSwing;
 }
+// Done: marks the swing reviewed, emails the student, and goes back to the swings that still need review.
+async function finishSwing() {
+  if (!SES) return;
+  const nn = notesOf(SES.id), ok = nn.filter(n => n.approved).length, drafts = nn.length - ok, who = stuName(SES.studentId);
+  if ($("ntxt").value.trim() && !(await yesNo("You have a note you haven't saved", "Save it first with Save note, or send without it?", "Send without it"))) return;
+  if (!ok && !(await yesNo("No notes yet", `${who} will get the video with no notes from you. Send anyway?`, "Send anyway"))) return;
+  if (drafts && !(await yesNo(`${drafts} AI draft${drafts === 1 ? "" : "s"} not approved`, "Drafts you haven't approved stay hidden from the student. Send the rest?", "Send"))) return;
+  const b = $("doneS"); b.disabled = true; b.textContent = "Sending…";
+  try {
+    const r = await api.complete(SES.id);
+    if (GAS) DB = await api.load(); else SES.status = "reviewed";
+    const msg = r.emailed ? `Sent to ${who}. Email sent to ${r.to}.` : `Done. ${who} can see it in their Swing Room${r.reason ? " (" + r.reason + ")" : " (no email on file)"}.`;
+    CUR.tab = "needs"; CUR.sid = null; location.hash = "reviews"; toast(msg);
+    if (r.demo && r.preview) infoBox("Demo: this email would go to " + who, r.preview);
+  } catch (e) { toast("Couldn't finish: " + e.message); b.disabled = false; b.textContent = "Done · send to student"; }
+}
+const yesNo = (t, m, yes) => new Promise(ok => box(`<h2>${esc(t)}</h2><p>${esc(m)}</p><div class="row"><button class="btn" id="mN">Go back</button><button class="btn go" id="mY">${esc(yes)}</button></div>`, c => { $("mN").onclick = () => { c(); ok(false); }; $("mY").onclick = () => { c(); ok(true); }; }));
 async function renderRoom() {
   if (!CUR.sid || !DB.sessions.find(s => s.id === CUR.sid)) { const f = DB.sessions.find(s => s.status !== "reviewed") || DB.sessions[0]; CUR.sid = f && f.id; }
   SES = DB.sessions.find(s => s.id === CUR.sid) || null; CUR.stu = SES ? SES.studentId : (DB.students[0] || {}).id;
@@ -600,8 +659,9 @@ async function renderRoom() {
   if (SES) { try { $("nv").textContent = "Loading swing…"; $("nv").classList.remove("hide"); const src = await api.videoSrc(SES); if (SES && SES.id === CUR.sid) { if (src) { v1.src = src; v1.load(); $("nv").classList.add("hide"); } else { $("nv").textContent = "This swing's video isn't stored in the demo. Use + New swing to load one from your computer."; } } } catch (e) { $("nv").textContent = "Couldn't load the video: " + e.message; } }
   else { $("nv").textContent = "No swing picked. Students' uploads show up in Swing reviews."; $("nv").classList.remove("hide"); }
   renderChips(); renderNotes(); $("aiMsg").textContent = "";
+  if (CUR.pendingNew) { CUR.pendingNew = false; newSwingBox(); }
 }
-$("coachr").addEventListener("click", async e => { const b = e.target.closest("[data-r]"); if (!b || !SES) return; SES.coachRating = +b.dataset.r; SES.status = "reviewed"; await api.saveSession(SES); renderRoom(); });
+$("coachr").addEventListener("click", async e => { const b = e.target.closest("[data-r]"); if (!b || !SES) return; SES.coachRating = +b.dataset.r; await api.saveSession(SES); [...$("coachr").querySelectorAll("[data-r]")].forEach(x => x.setAttribute("aria-pressed", +x.dataset.r === SES.coachRating)); toast("Rating saved"); });
 function renderNotes() {
   const nn = SES ? notesOf(SES.id) : [];
   $("notes").innerHTML = nn.length ? nn.map(n => `<div class="note ${n.approved ? "" : "draft"} ${D.activeNote === n.id ? "on" : ""}" data-n="${esc(n.id)}"><span class="t">${fmt(n.t)}</span><div><span class="tag ${n.type}">${n.type === "work" ? "Work on" : "Keep it"}</span>${n.source === "ai" ? ` <span class="tag ai">${n.approved ? "AI · approved" : "AI draft"}</span>` : ""}<p>${esc(n.text)}</p>${n.approved ? "" : `<div class="nact"><button data-ap="${esc(n.id)}">Approve</button><button data-ed="${esc(n.id)}">Edit</button><button data-rm="${esc(n.id)}">Discard</button></div>`}</div><div class="x"><button class="ico" data-ed="${esc(n.id)}" aria-label="Edit note"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></button><button class="ico" data-rm="${esc(n.id)}" aria-label="Delete note"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div></div>`).join("")
@@ -666,9 +726,9 @@ function swingForm(s, title, btn) {
   ${s.id ? "" : `<label>Swing video<input id="fV" type="file" accept="video/*"></label>`}<div class="bar hide" id="fBar"><i id="fBi"></i></div>
   <div class="row"><button class="btn" id="mN">Cancel</button><button class="btn go" id="mY">${btn}</button></div>`;
 }
-const newSwingBox = () => box(swingForm({}, "New swing", "Open swing"), c => { $("mN").onclick = c; $("mY").onclick = async () => {
+const newSwingBox = () => box(swingForm({}, "Upload a video for a student", "Upload and open") + `<p class="demo" style="margin:-4px 0 0">It opens in the Swing Room. Draw and write notes, then press <b>Done · send to student</b>. They get an email and see it in their Swing Room.</p>`, c => { $("mN").onclick = c; $("mY").onclick = async () => {
   const f = $("fV").files[0]; if (!f) { $("fV").focus(); return; }
-  const s = { id: uid(), studentId: $("fS").value, title: $("fT").value, date: $("fD").value || today(), club: $("fC").value, angle: $("fA").value, selfRating: null, felt: "Added by coach", coachRating: null, checkpoints: {}, status: "new" };
+  const s = { id: uid(), studentId: $("fS").value, title: $("fT").value, date: $("fD").value || today(), club: $("fC").value, angle: $("fA").value, selfRating: null, felt: "", origin: "coach", coachRating: null, checkpoints: {}, status: "new" };
   $("mY").disabled = true;
   try { if (GAS) { $("fBar").classList.remove("hide"); s.fileId = await gasUpload(f, p => $("fBi").style.width = p * 100 + "%"); } else s.video = URL.createObjectURL(f);
     await api.saveSession(s); if (GAS) DB = await api.load(); CUR.sid = s.id; c(); renderRoom(); } catch (e) { toast("Upload failed: " + e.message); $("mY").disabled = false; } }; });
@@ -720,15 +780,43 @@ $("upf").addEventListener("submit", async e => {
   $("send").disabled = false; setTimeout(() => $("bar").classList.add("hide"), 1500);
 });
 async function renderStudent(keepMsg) {
-  if (!GAS) { $("top").innerHTML = `<a class="logo" href="#reviews"><img src="img/logo-128.png" alt="" width="38" height="38"><span>Swing Room</span></a><span class="demo">Demo: student view</span><span class="spacer"></span><button class="btn" id="toCoach">Coach view</button>`; $("toCoach").onclick = () => { location.hash = "reviews"; };
+  if (!GAS) { $("top").innerHTML = `<a class="logo" href="#reviews"><img src="https://slatedigitalweb.github.io/jordanyounggolf-site/img/logo-128.png" alt="" width="38" height="38"><span>Swing Room</span></a><span class="demo">Demo: student view</span><span class="spacer"></span><button class="btn" id="toCoach">Coach view</button>`; $("toCoach").onclick = () => { location.hash = "reviews"; };
     $("whoPick").innerHTML = "Viewing as " + DB.students.map(s => `<button class="btn" data-tk="${esc(s.token)}" ${s.token === CUR.token ? 'style="border-color:var(--turf)"' : ""}>${esc(s.name)}</button>`).join(" "); }
-  else { $("top").innerHTML = `<span class="logo"><img src="img/logo-128.png" alt="" width="38" height="38"><span>Swing Room</span></span>`; $("whoPick").innerHTML = ""; }
-  const d = await api.studentLoad(); if (!keepMsg) $("upMsg").textContent = "";
+  else { $("top").innerHTML = `<span class="logo"><img src="https://slatedigitalweb.github.io/jordanyounggolf-site/img/logo-128.png" alt="" width="38" height="38"><span>Swing Room</span></span>`; $("whoPick").innerHTML = ""; }
+  const d = await api.studentLoad(); STU = d; if (!keepMsg) $("upMsg").textContent = "";
   $("st").textContent = "Hi " + d.student.name.split(" ")[0] + ", send Jordan your swing";
   const mine = d.sessions.slice().sort((a, b) => b.date.localeCompare(a.date));
-  $("mine").innerHTML = mine.length ? mine.map(s => { const nn = d.notes.filter(n => n.sessionId === s.id && n.approved).sort((a, b) => a.t - b.t);
-    return `<article><header><b>${esc(s.club)} · ${esc(s.angle)}</b><span>${esc(nice(s.date))}${s.coachRating ? ` · Jordan: ${esc(s.coachRating)}/5` : ""}</span></header>${nn.length ? `<ul>${nn.map(n => `<li><code>${fmt(n.t)}</code><span class="tag ${n.type}">${n.type === "work" ? "Work on" : "Keep it"}</span><span style="white-space:pre-line">${esc(n.text)}</span></li>`).join("")}</ul>` : `<span class="demo">Waiting for Jordan's review.</span>`}</article>`; }).join("") : `<div class="empty">Nothing here yet. Your first swing will show up after you send it.</div>`;
+  $("mine").innerHTML = mine.length ? mine.map(s => { const done = s.status === "reviewed", nn = done ? d.notes.filter(n => n.sessionId === s.id).sort((a, b) => a.t - b.t) : [];
+    return `<article>${s.origin === "coach" ? `<span class="from">From Jordan</span>` : ""}<header><b>${esc(s.origin === "coach" && s.title ? s.title : s.club + " · " + s.angle)}</b><span>${esc(nice(s.date))}${done && s.coachRating ? ` · Jordan: ${esc(s.coachRating)}/5` : ""}</span></header>
+      ${done ? (nn.length ? `<ul>${nn.map(n => `<li><code>${fmt(n.t)}</code><span class="tag ${n.type}">${n.type === "work" ? "Work on" : "Keep it"}</span><span style="white-space:pre-line">${esc(n.text)}</span></li>`).join("")}</ul>` : `<span class="demo">Jordan watched this one. No notes.</span>`)
+        + (s.videoUrl ? `<button class="btn go watch" data-watch="${esc(s.id)}">▶ Watch with Jordan's notes</button>` : "")
+      : `<span class="demo">Sent. Waiting for Jordan's review.</span>`}</article>`; }).join("") : `<div class="empty">Nothing here yet. Your first swing will show up after you send it.</div>`;
+  if (STU_OPEN && !mine.some(s => s.id === STU_OPEN)) closePlayer();
 }
+/* student player: the swing with Jordan's notes and drawings */
+let STU = null, STU_OPEN = null, STU_NOTE = null;
+const sv = $("sv"), svc = $("svc");
+function sizeSv() { const r = devicePixelRatio || 1; svc.width = svc.clientWidth * r; svc.height = svc.clientHeight * r; svc.getContext("2d").setTransform(r, 0, 0, r, 0, 0); paintSv(); }
+function paintSv() { const n = STU_NOTE && STU && STU.notes.find(x => x === STU_NOTE); paint(svc, sv, n && sv.paused ? (n.drawing || []) : []); }
+new ResizeObserver(sizeSv).observe(svc);
+sv.addEventListener("play", () => { STU_NOTE = null; markNote(); paintSv(); });
+sv.addEventListener("loadedmetadata", sizeSv);
+sv.addEventListener("error", () => { if (!sv.getAttribute("src")) return; const s = STU.sessions.find(x => x.id === STU_OPEN) || {}; $("spMsg").innerHTML = `The video didn't load here.${s.viewUrl ? ` <a href="${esc(s.viewUrl)}" target="_blank" rel="noopener" style="color:var(--turf)">Open the video</a> and use the notes below.` : ""}`; $("spMsg").classList.remove("hide"); });
+const markNote = () => $("spN").querySelectorAll("button").forEach(b => b.setAttribute("aria-current", STU_NOTE && b.dataset.i == STU.notes.indexOf(STU_NOTE)));
+function openPlayer(id) {
+  const s = STU.sessions.find(x => x.id === id); if (!s) return; STU_OPEN = id; STU_NOTE = null;
+  const nn = STU.notes.filter(n => n.sessionId === id).sort((a, b) => a.t - b.t);
+  $("spT").textContent = s.origin === "coach" && s.title ? s.title : s.club + " · " + s.angle;
+  $("spS").textContent = nice(s.date) + (s.coachRating ? " · Jordan: " + s.coachRating + "/5" : "");
+  $("spN").innerHTML = nn.map(n => `<li><button data-i="${STU.notes.indexOf(n)}"><code>${fmt(n.t)}</code><span class="tag ${n.type}">${n.type === "work" ? "Work on" : "Keep it"}</span><span style="white-space:pre-line">${esc(n.text)}</span></button></li>`).join("");
+  $("spMsg").classList.add("hide"); sv.src = s.videoUrl; sv.load();
+  $("sPlay").classList.remove("hide"); $("sPlay").scrollIntoView({ behavior: "smooth", block: "start" }); setTimeout(sizeSv, 60);
+}
+function closePlayer() { STU_OPEN = null; STU_NOTE = null; sv.pause(); sv.removeAttribute("src"); sv.load(); $("sPlay").classList.add("hide"); }
+$("spClose").onclick = closePlayer;
+$("spN").addEventListener("click", e => { const b = e.target.closest("[data-i]"); if (!b) return; const n = STU.notes[+b.dataset.i]; STU_NOTE = n; sv.pause(); const go = () => { sv.currentTime = Math.min(n.t, (sv.duration || n.t + 1) - 0.01); }; sv.readyState >= 1 ? go() : sv.addEventListener("loadedmetadata", go, { once: true }); markNote(); });
+sv.addEventListener("seeked", paintSv);
+$("mine").addEventListener("click", e => { const b = e.target.closest("[data-watch]"); if (b) openPlayer(b.dataset.watch); });
 $("whoPick").addEventListener("click", e => { const b = e.target.closest("[data-tk]"); if (b) { CUR.token = b.dataset.tk; renderStudent(); } });
 
 /* ---------- start ---------- */
