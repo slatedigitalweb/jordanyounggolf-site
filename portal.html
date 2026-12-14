@@ -35,7 +35,7 @@ label{display:grid;gap:5px;font-size:13px;color:var(--mut);font-weight:600}
 .demo{font-size:12px;color:var(--mut)}
 .hide{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-a.btn,a.btn:visited{color:var(--ink)}.dhead .ball.logo-av{background:none;box-shadow:none}.dhead .ball.logo-av img{width:100%;height:100%}
+a.btn,a.btn:visited{color:var(--ink);text-decoration:none}.dhead .ball.logo-av{background:none;box-shadow:none}.dhead .ball.logo-av img{width:100%;height:100%}
 </style>
 </head>
 <body>
@@ -81,6 +81,7 @@ a.btn,a.btn:visited{color:var(--ink)}.dhead .ball.logo-av{background:none;box-sh
 .who{font:800 18px var(--h);text-transform:uppercase;letter-spacing:.03em;margin:6px 0 -10px}
 .empty{padding:28px;border:1px dashed var(--line);border-radius:12px;color:var(--mut);text-align:center}
 .slist{display:grid;gap:10px}
+.srow .owe{color:var(--flag);font-weight:800}.srow .paidok{color:var(--turf);font-weight:700}.btn.pay.on{border-color:var(--turf);color:var(--turf)}
 .srow{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--p1);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
 .srow b{font-size:16px}.srow span{color:var(--mut);font-size:13px}
 .addf{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:10px;align-items:end;background:var(--p1);border:1px solid var(--line);border-radius:10px;padding:14px}
@@ -92,6 +93,7 @@ a.btn,a.btn:visited{color:var(--ink)}.dhead .ball.logo-av{background:none;box-sh
     <button role="tab" data-t="needs" aria-selected="true">Needs my review (<span id="nNeeds">0</span>)</button>
     <button role="tab" data-t="students" aria-selected="false">Students (<span id="nStud">0</span>)</button>
     <button role="tab" data-t="sessions" aria-selected="false">All swings</button>
+    <button role="tab" data-t="pay" aria-selected="false">Payments (<span id="nOwed">$0</span> owed)</button>
   </div>
   <button class="btn wide" id="openRoom">Open the Swing Room</button>
   <button class="btn wide" id="upFor">Upload a video for a student</button>
@@ -254,6 +256,10 @@ a.btn,a.btn:visited{color:var(--ink)}.dhead .ball.logo-av{background:none;box-sh
 .spn li button:hover,.spn li button[aria-current=true]{border-color:var(--turf);background:var(--p2)}
 .spn li button:focus-visible{outline:2px solid var(--turf);outline-offset:2px}
 .mine .watch{justify-self:start}.mine .from{color:var(--turf);font-weight:700;font-size:12px;letter-spacing:.06em;text-transform:uppercase}
+.paybox{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.paybox>div{background:var(--p1);padding:14px 16px;display:grid;gap:2px}.paybox small{font:700 11px var(--h);letter-spacing:.1em;text-transform:uppercase;color:var(--mut)}
+.paybox b{font:800 26px var(--h)}.paybox p{grid-column:1/-1;background:var(--p1);margin:0;padding:10px 16px;font-size:13px;color:var(--mut)}
+@media (max-width:560px){.paybox{grid-template-columns:1fr 1fr}}
 .mine{display:grid;gap:12px}
 .mine article{background:var(--p1);border:1px solid var(--line);border-radius:12px;padding:14px 16px;display:grid;gap:8px}
 .mine header{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
@@ -265,6 +271,7 @@ a.btn,a.btn:visited{color:var(--ink)}.dhead .ball.logo-av{background:none;box-sh
 .who-pick{display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:13px;color:var(--mut)}
 @media (max-width:560px){.g2{grid-template-columns:1fr}}
 </style>
+<main class="stu hide" id="vSign" aria-labelledby="sgt"></main>
 <main class="stu hide" id="vStudent" aria-labelledby="st">
   <div class="who-pick" id="whoPick"></div>
   <div><h1 id="st">Send Jordan your swing</h1><p class="lead">Film it, drop it here, and tell him how it felt. You'll see his notes on this page.</p></div>
@@ -283,6 +290,7 @@ a.btn,a.btn:visited{color:var(--ink)}.dhead .ball.logo-av{background:none;box-sh
     <button class="btn go" id="send" style="justify-content:center;min-height:48px">Send to Jordan</button>
     <span class="demo" id="upMsg" role="status"></span>
   </form>
+  <section class="paybox" id="payBox" aria-label="Your swing reviews"></section>
   <section class="splay hide" id="sPlay" aria-labelledby="spT">
     <div class="sphead"><div><h2 id="spT"></h2><span id="spS"></span></div><button class="btn" id="spClose">Close</button></div>
     <div class="spv"><video id="sv" playsinline controls preload="metadata"></video><canvas id="svc" aria-hidden="true"></canvas><p class="spmsg hide" id="spMsg"></p></div>
@@ -311,6 +319,11 @@ a.btn,a.btn:visited{color:var(--ink)}.dhead .ball.logo-av{background:none;box-sh
 /* ---------- boot + helpers ---------- */
 const BOOT = window.SW_BOOT || null; // the live portal puts its settings here           // Apps Script replaces this with {mode, key|token}
 const GAS = !!(BOOT && typeof google !== "undefined" && google.script && google.script.run);
+// Live: the Swing Room uses the Team Training Portal sign-in (same browser storage, same accounts).
+const TOKEN = (() => { try { return localStorage.getItem("jy-ttp-session") || ""; } catch (e) { return ""; } })();
+const PRICE = Number((BOOT && BOOT.price) || 22); // dollars per swing video a student sends
+const money = n => "$" + (Math.round(n * 100) / 100).toLocaleString(undefined, { minimumFractionDigits: n % 1 ? 2 : 0 });
+let ROLE = GAS ? "none" : "coach"; // coach | student | none (not signed in) | change (must choose a new password first)
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const uid = () => Math.random().toString(36).slice(2, 10);
@@ -348,19 +361,22 @@ function demoEmail(s, st) {
     nn.map(n => `${fmt(n.t)}  ${n.type === "work" ? "Work on" : "Keep it"}: ${n.text.replace(/\n/g, " · ")}`).join("\n") +
     `\n\nWatch it with my drawings: [your Swing Room link]\n\nJordan`;
 }
+const sw = (name, ...args) => run("swingApi", name, TOKEN, args).catch(e => { const m = String(e && e.message || e); if (/SIGNED_OUT|MUST_CHANGE/.test(m)) { ROLE = /MUST/.test(m) ? "change" : "none"; route(); } throw new Error(m.replace(/^(Exception|Error):\s*/, "")); });
 const api = GAS ? {
-  load: () => run("apiLoad", BOOT.key),
-  saveSession: s => run("apiSaveSession", BOOT.key, s),
-  deleteSession: id => run("apiDeleteSession", BOOT.key, id),
-  saveNote: n => run("apiSaveNote", BOOT.key, n),
-  deleteNote: id => run("apiDeleteNote", BOOT.key, id),
-  addStudent: s => run("apiAddStudent", BOOT.key, s),
-  email: id => run("apiEmailNotes", BOOT.key, id),
-  complete: id => run("apiComplete", BOOT.key, id),
-  videoSrc: async s => { if (!s.fileId) return ""; const tok = await run("apiVideoToken", BOOT.key); const r = await fetch("https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(s.fileId) + "?alt=media", { headers: { Authorization: "Bearer " + tok } }); if (!r.ok) throw new Error("Drive said " + r.status); return URL.createObjectURL(await r.blob()); },
-  analyze: (s, frames, meta) => run("apiAnalyze", BOOT.key, s.id, frames, meta),
-  studentLoad: () => run("apiStudentLoad", BOOT.token),
-  studentSubmit: (meta, file, onP) => gasUpload(file, onP).then(fileId => run("apiStudentSubmit", BOOT.token, { ...meta, fileId }))
+  whoami: () => sw("whoami"),
+  load: () => sw("load"),
+  findStudents: q => sw("findStudents", q),
+  saveSession: s => sw("saveSession", s),
+  deleteSession: id => sw("deleteSession", id),
+  saveNote: n => sw("saveNote", n),
+  deleteNote: id => sw("deleteNote", id),
+  email: id => sw("emailNotes", id),
+  complete: id => sw("complete", id),
+  setPaid: (ids, paid) => sw("setPaid", ids, paid),
+  videoSrc: async s => { if (!s.fileId) return ""; const tok = await sw("videoToken"); const r = await fetch("https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(s.fileId) + "?alt=media", { headers: { Authorization: "Bearer " + tok } }); if (!r.ok) throw new Error("Drive said " + r.status); return URL.createObjectURL(await r.blob()); },
+  analyze: (s, frames, meta) => sw("analyze", s.id, frames, meta),
+  studentLoad: () => sw("studentLoad"),
+  studentSubmit: (meta, file, onP) => gasUpload(file, onP).then(fileId => sw("studentSubmit", { ...meta, fileId }))
 } : {
   load: async () => DB,
   saveSession: async s => { const i = DB.sessions.findIndex(x => x.id === s.id); i < 0 ? DB.sessions.unshift(s) : (DB.sessions[i] = s); persist(); return s; },
@@ -369,6 +385,7 @@ const api = GAS ? {
   deleteNote: async id => { DB.notes = DB.notes.filter(n => n.id !== id); persist(); },
   addStudent: async s => { const st = { id: uid(), token: uid(), ...s }; DB.students.push(st); persist(); return st; },
   email: async () => ({ demo: true }),
+  setPaid: async (ids, paid) => { DB.sessions.forEach(s => { if (ids.includes(s.id)) { s.paid = !!paid; s.paidAt = paid ? today() : ""; } }); persist(); return ids.length; },
   complete: async id => { const s = DB.sessions.find(x => x.id === id); s.status = "reviewed"; s.doneAt = today(); persist(); const st = DB.students.find(x => x.id === s.studentId) || {}; return { demo: true, emailed: !!st.email, to: st.email, preview: demoEmail(s, st) }; },
   videoSrc: async s => s.video || "",
   analyze: demoAnalyze,
@@ -382,7 +399,7 @@ const api = GAS ? {
 // Apps Script upload: resumable straight to Drive; small files fall back to base64 through the server
 async function gasUpload(file, onP) {
   try {
-    const url = await run("apiStartUpload", BOOT.token || BOOT.key, file.name, file.type || "video/mp4", file.size, location.origin);
+    const url = await sw("startUpload", file.name, file.type || "video/mp4", file.size, location.origin);
     return await new Promise((ok, no) => {
       const x = new XMLHttpRequest(); x.open("PUT", url); x.upload.onprogress = e => e.lengthComputable && onP(e.loaded / e.total);
       x.onload = () => x.status < 300 ? ok(JSON.parse(x.responseText).id) : no(new Error("Upload failed " + x.status)); x.onerror = () => no(new Error("network")); x.send(file);
@@ -390,7 +407,7 @@ async function gasUpload(file, onP) {
   } catch (e) {
     if (file.size > 45e6) throw e;
     const b64 = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(String(fr.result).split(",")[1]); fr.readAsDataURL(file); });
-    onP(.6); return run("apiUploadSmall", BOOT.token || BOOT.key, file.name, file.type || "video/mp4", b64);
+    onP(.6); return sw("uploadSmall", file.name, file.type || "video/mp4", b64);
   }
 }
 
@@ -422,10 +439,13 @@ async function saveAiNotes(s, out) {
 
 /* ---------- routing ---------- */
 const CUR = { view: "reviews", tab: "needs", sid: null, token: "tommy" };
+let FOUND = [];
 function route() {
   const h = location.hash.slice(1);
-  if (BOOT && BOOT.mode === "student") CUR.view = "student";
+  if (GAS && ROLE !== "coach") CUR.view = ROLE === "student" ? "student" : "signin";
   else CUR.view = ["room", "student"].includes(h) ? h : "reviews";
+  $("vSign").classList.toggle("hide", CUR.view !== "signin");
+  if (CUR.view === "signin") renderSignIn();
   $("vReviews").classList.toggle("hide", CUR.view !== "reviews");
   $("vRoom").classList.toggle("hide", CUR.view !== "room");
   $("vStudent").classList.toggle("hide", CUR.view !== "student");
@@ -436,7 +456,7 @@ function route() {
 addEventListener("hashchange", route);
 
 /* ---------- reviews dashboard ---------- */
-function renderTopReviews() { $("top").innerHTML = `<a class="logo" href="#reviews"><img src="https://slatedigitalweb.github.io/jordanyounggolf-site/img/logo-128.png" alt="" width="38" height="38"><span>Swing Room</span></a>${GAS ? "" : '<span class="demo">Demo with sample students</span><span class="spacer"></span><a class="btn" href="index.html" style="text-decoration:none">Back to website</a><button class="btn" id="toStu">Student view</button>'}`; if (!GAS) $("toStu").onclick = () => { location.hash = "student"; }; }
+function renderTopReviews() { $("top").innerHTML = `<a class="logo" href="#reviews"><img src="https://slatedigitalweb.github.io/jordanyounggolf-site/img/logo-128.png" alt="" width="38" height="38"><span>Swing Room</span></a>${GAS ? `<span class="spacer"></span><a class="btn" href="${esc(BOOT.site)}training.html" target="_top" style="text-decoration:none">Team portal</a><a class="btn" href="${esc(BOOT.site)}" target="_top" style="text-decoration:none">Website</a>` : '<span class="demo">Demo with sample students</span><span class="spacer"></span><a class="btn" href="index.html" style="text-decoration:none">Back to website</a><button class="btn" id="toStu">Student view</button>'}`; if (!GAS) $("toStu").onclick = () => { location.hash = "student"; }; }
 const stuName = id => (DB.students.find(s => s.id === id) || {}).name || "Student";
 const notesOf = id => DB.notes.filter(n => n.sessionId === id).sort((a, b) => a.t - b.t);
 function card(s) {
@@ -446,29 +466,56 @@ function card(s) {
     : `<p><i>${s.origin === "coach" ? "Not sent yet." : "Not reviewed yet."}</i>${nn.filter(n => n.approved).length ? ` ${nn.filter(n => n.approved).length} notes so far.` : ""}${drafts ? ` ${drafts} AI draft notes waiting.` : ""}</p>`;
   return `<div class="card"><div class="ch"><b>${esc(nice(s.date))}</b><span>${esc(s.club)} · ${esc(s.angle)}</span></div>
   <div class="cb"><div>${s.origin === "coach" ? `<small>Posted by Jordan</small><p>${esc(s.title || "Video for " + stuName(s.studentId))}</p>` : `<small>Student</small><span class="score">${esc(s.selfRating ?? "-")}<em> / 5</em></span><p>${esc(s.felt)}</p>`}</div><div><small>Coach Jordan</small>${coach}</div></div>
-  <div class="cact"><button class="btn go" data-open="${esc(s.id)}">${s.status === "reviewed" ? "Open in Swing Room" : s.origin === "coach" ? "Finish in Swing Room" : "Review in Swing Room"}</button><button class="btn" data-del="${esc(s.id)}">Delete swing</button></div></div>`;
+  <div class="cact"><button class="btn go" data-open="${esc(s.id)}">${s.status === "reviewed" ? "Open in Swing Room" : s.origin === "coach" ? "Finish in Swing Room" : "Review in Swing Room"}</button>${billable(s) ? `<button class="btn pay ${s.paid ? "on" : ""}" data-pay="${esc(s.id)}" aria-pressed="${s.paid ? "true" : "false"}">${s.paid ? "✓ Paid " + money(PRICE) : "Unpaid · mark " + money(PRICE) + " paid"}</button>` : ""}<button class="btn" data-del="${esc(s.id)}">Delete swing</button></div></div>`;
+}
+/* ---------- payments: $PRICE per swing a student sends; Jordan marks them paid ---------- */
+const billable = s => s.origin !== "coach";
+function payRows() {
+  const by = {};
+  DB.sessions.filter(billable).forEach(s => { const r = by[s.studentId] = by[s.studentId] || { id: s.studentId, n: 0, paid: 0, unpaid: [] }; r.n++; s.paid ? r.paid++ : r.unpaid.push(s.id); });
+  return Object.values(by).map(r => ({ ...r, name: stuName(r.id), owed: r.unpaid.length * PRICE })).sort((a, b) => b.owed - a.owed || a.name.localeCompare(b.name));
+}
+function payTab() {
+  const rows = payRows(), n = rows.reduce((a, r) => a + r.n, 0), paid = rows.reduce((a, r) => a + r.paid, 0);
+  return `<div class="paybox"><div><small>Earned</small><b>${money(n * PRICE)}</b></div><div><small>Paid</small><b>${money(paid * PRICE)}</b></div><div><small>Owed</small><b>${money((n - paid) * PRICE)}</b></div><div><small>Swings</small><b>${n}</b></div>
+    <p>${money(PRICE)} per swing a student sends. Videos you post for a student aren't charged.</p></div>` +
+    (rows.length ? rows.map(r => `<div class="srow"><div><b>${esc(r.name)}</b><br><span>${r.n} swing${r.n === 1 ? "" : "s"} · ${money(r.n * PRICE)} total · ${money(r.paid * PRICE)} paid</span></div><span class="${r.owed ? "owe" : "paidok"}">${r.owed ? "Owes " + money(r.owed) : "Paid up"}</span>${r.owed ? `<button class="btn go" data-payall="${esc(r.id)}">Mark ${money(r.owed)} paid</button>` : `<span></span>`}</div>`).join("")
+      : `<div class="empty">No paid swings yet. Each swing a student sends adds ${money(PRICE)}.</div>`);
 }
 function renderReviews() {
   const needs = DB.sessions.filter(s => s.status !== "reviewed");
-  $("nNeeds").textContent = needs.length; $("nStud").textContent = DB.students.length;
+  $("nNeeds").textContent = needs.length; $("nStud").textContent = DB.students.length; $("nOwed").textContent = money(DB.sessions.filter(s => billable(s) && !s.paid).length * PRICE);
+  if (CUR.tab === "pay") { [...$("rtabs").children].forEach(b => b.setAttribute("aria-selected", b.dataset.t === CUR.tab)); $("rbody").innerHTML = payTab(); return; }
   [...$("rtabs").children].forEach(b => b.setAttribute("aria-selected", b.dataset.t === CUR.tab));
   const b = $("rbody");
   if (CUR.tab === "needs") b.innerHTML = needs.length ? needs.map(s => `<div class="who">${esc(stuName(s.studentId))}</div>` + card(s)).join("") : `<div class="empty">All caught up. New swings show up here as students send them.</div>`;
   if (CUR.tab === "sessions") b.innerHTML = DB.sessions.length ? DB.sessions.slice().sort((a, c) => c.date.localeCompare(a.date)).map(s => `<div class="who">${esc(stuName(s.studentId))}</div>` + card(s)).join("") : `<div class="empty">No swings yet.</div>`;
+  if (CUR.tab === "students" && GAS) { b.innerHTML = `<form class="addf" id="findf"><label>Find a student<input id="fq" placeholder="Name or email" autocomplete="off"></label><button class="btn go">Search</button></form><div id="fres"></div>` +
+    `<p class="demo" style="margin:4px 2px">Students use their Team Training Portal account. Below: everyone who has a swing in the Swing Room.</p>` +
+    DB.students.map(st => { const n = DB.sessions.filter(s => s.studentId === st.id).length; const paid = DB.sessions.filter(s => s.studentId === st.id && s.origin !== "coach").length; return `<div class="srow"><div><b>${esc(st.name)}</b><br><span>${esc(st.email || "")}</span></div><span>${paid} sent · ${money(paid * PRICE)}</span><button class="btn" data-upfor="${esc(st.id)}">Upload a video for them</button></div>`; }).join(""); return; }
   if (CUR.tab === "students") b.innerHTML = `<form class="addf" id="addf"><label>Name<input id="an" required autocomplete="off"></label><label>Email<input id="ae" type="email" autocomplete="off"></label><button class="btn go">Add student</button></form>` +
-    DB.students.map(st => { const n = DB.sessions.filter(s => s.studentId === st.id).length; return `<div class="srow"><div><b>${esc(st.name)}</b><br><span>${esc(st.email || "no email")}</span></div><span>${n} swing${n === 1 ? "" : "s"}</span><button class="btn" data-link="${esc(st.token)}">Copy upload link</button></div>`; }).join("");
+    DB.students.map(st => { const n = DB.sessions.filter(s => s.studentId === st.id && s.origin !== "coach").length; return `<div class="srow"><div><b>${esc(st.name)}</b><br><span>${esc(st.email || "no email")}</span></div><span>${n} sent · ${money(n * PRICE)}</span><button class="btn" data-link="${esc(st.token)}">Copy upload link</button></div>`; }).join("");
 }
 $("rtabs").addEventListener("click", e => { const t = e.target.closest("button"); if (t) { CUR.tab = t.dataset.t; renderReviews(); } });
 $("openRoom").onclick = () => { location.hash = "room"; };
 $("upFor").onclick = () => { CUR.pendingNew = true; if (location.hash === "#room") renderRoom(); else location.hash = "room"; };
 $("rbody").addEventListener("click", async e => {
-  const o = e.target.closest("[data-open]"), d = e.target.closest("[data-del]"), l = e.target.closest("[data-link]");
+  const o = e.target.closest("[data-open]"), d = e.target.closest("[data-del]"), l = e.target.closest("[data-link]"), uf = e.target.closest("[data-upfor]");
+  const pa = e.target.closest("[data-payall]"), p1 = e.target.closest("[data-pay]");
+  if (pa || p1) { const ids = pa ? (payRows().find(r => r.id === pa.dataset.payall) || { unpaid: [] }).unpaid : [p1.dataset.pay], to = pa ? true : p1.getAttribute("aria-pressed") !== "true";
+    (pa || p1).disabled = true; try { await api.setPaid(ids, to); if (GAS) DB = await api.load(); renderReviews(); toast(to ? "Marked paid" : "Marked unpaid"); } catch (er) { toast("Couldn't save: " + er.message); (pa || p1).disabled = false; } return; }
+  if (uf) { addStu(FOUND.find(x => x.id === uf.dataset.upfor)); CUR.stu = uf.dataset.upfor; CUR.pendingNew = true; CUR.sid = null; if (location.hash === "#room") renderRoom(); else location.hash = "room"; return; }
   if (o) { CUR.sid = o.dataset.open; location.hash = "room"; }
   if (d && await confirmBox("Delete this swing?", "The video and its notes are removed from the portal.")) { await api.deleteSession(d.dataset.del); if (GAS) DB = await api.load(); renderReviews(); }
   if (l) { const link = GAS ? (BOOT.page || BOOT.base) + "?s=" + l.dataset.link : "Demo link for " + l.dataset.link + ": open #student"; try { await navigator.clipboard.writeText(link); toast("Upload link copied"); } catch (er) { infoBox("Upload link", link); } }
 });
+const addStu = st => { if (st && !DB.students.some(x => x.id === st.id)) DB.students.push(st); };
 $("rbody").addEventListener("submit", async e => {
-  e.preventDefault(); const name = $("an").value.trim(); if (!name) return;
+  e.preventDefault();
+  if (e.target.id === "findf") { const q = $("fq").value.trim(); $("fres").innerHTML = `<p class="demo">Searching…</p>`;
+    try { const r = await api.findStudents(q); FOUND = r; $("fres").innerHTML = r.length ? r.map(st => `<div class="srow"><div><b>${esc(st.name)}</b><br><span>${esc(st.email)}</span></div><span></span><button class="btn go" data-upfor="${esc(st.id)}">Upload a video for them</button></div>`).join("") : `<p class="demo">No one matches "${esc(q)}".</p>`; }
+    catch (er) { $("fres").innerHTML = `<p class="demo">${esc(er.message)}</p>`; } return; }
+  const name = $("an").value.trim(); if (!name) return;
   const st = await api.addStudent({ name, email: $("ae").value.trim() }); if (GAS) DB = await api.load(); renderReviews(); toast(st.name + " added");
 });
 
@@ -720,14 +767,18 @@ const infoBox = (t, m) => box(`<h2>${esc(t)}</h2><textarea rows="10" readonly>${
 const textBox = cb => box(`<h2>Text label</h2><input id="mT" maxlength="60" placeholder="Shaft on plane"><div class="row"><button class="btn" id="mN">Cancel</button><button class="btn go" id="mY">Add</button></div>`, c => { const go = () => { c(); cb($("mT").value.trim()); }; $("mY").onclick = go; $("mN").onclick = c; $("mT").onkeydown = e => e.key === "Enter" && go(); });
 const chooseBox = (t, opts) => new Promise(ok => box(`<h2>${esc(t)}</h2><select id="mS">${opts.map(([v, l]) => `<option value="${esc(v)}">${esc(l)}</option>`).join("")}</select><div class="row"><button class="btn" id="mN">Same swing</button><button class="btn go" id="mY">Compare</button></div>`, c => { $("mY").onclick = () => { c(); ok($("mS").value); }; $("mN").onclick = () => { c(); ok(null); }; }));
 function swingForm(s, title, btn) {
-  return `<h2>${title}</h2><label>Student<select id="fS">${DB.students.map(x => `<option value="${esc(x.id)}" ${x.id === (s.studentId || CUR.stu) ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select></label>
+  return `<h2>${title}</h2>${GAS && !s.id ? `<label>Find a student<input id="fQ" placeholder="Type a name or email" autocomplete="off"></label>` : ""}<label>Student<select id="fS">${DB.students.map(x => `<option value="${esc(x.id)}" ${x.id === (s.studentId || CUR.stu) ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select></label>
   <div class="g2"><label>Title<input id="fT" value="${esc(s.title || "Lesson swing")}"></label><label>Date<input id="fD" type="date" value="${esc(s.date || today())}"></label></div>
   <div class="g2"><label>Club<input id="fC" value="${esc(s.club || "7 iron")}"></label><label>Camera angle<select id="fA">${["Face-on", "Down the line"].map(a => `<option ${a === s.angle ? "selected" : ""}>${a}</option>`).join("")}</select></label></div>
   ${s.id ? "" : `<label>Swing video<input id="fV" type="file" accept="video/*"></label>`}<div class="bar hide" id="fBar"><i id="fBi"></i></div>
   <div class="row"><button class="btn" id="mN">Cancel</button><button class="btn go" id="mY">${btn}</button></div>`;
 }
-const newSwingBox = () => box(swingForm({}, "Upload a video for a student", "Upload and open") + `<p class="demo" style="margin:-4px 0 0">It opens in the Swing Room. Draw and write notes, then press <b>Done · send to student</b>. They get an email and see it in their Swing Room.</p>`, c => { $("mN").onclick = c; $("mY").onclick = async () => {
+function wireFind() { const q = $("fQ"); if (!q) return; let t;
+  q.oninput = () => { clearTimeout(t); t = setTimeout(async () => { if (q.value.trim().length < 2) return; try { const r = await api.findStudents(q.value); r.forEach(addStu); FOUND = r;
+    $("fS").innerHTML = r.map(x => `<option value="${esc(x.id)}">${esc(x.name)} · ${esc(x.email)}</option>`).join("") || "<option value=''>No one matches</option>"; } catch (e) {} }, 300); }; }
+const newSwingBox = () => box(swingForm({}, "Upload a video for a student", "Upload and open") + `<p class="demo" style="margin:-4px 0 0">It opens in the Swing Room. Draw and write notes, then press <b>Done · send to student</b>. They get an email and see it in their Swing Room.</p>`, c => { wireFind(); $("mN").onclick = c; $("mY").onclick = async () => {
   const f = $("fV").files[0]; if (!f) { $("fV").focus(); return; }
+  if (!$("fS").value) { ($("fQ") || $("fS")).focus(); toast("Pick the student first"); return; }
   const s = { id: uid(), studentId: $("fS").value, title: $("fT").value, date: $("fD").value || today(), club: $("fC").value, angle: $("fA").value, selfRating: null, felt: "", origin: "coach", coachRating: null, checkpoints: {}, status: "new" };
   $("mY").disabled = true;
   try { if (GAS) { $("fBar").classList.remove("hide"); s.fileId = await gasUpload(f, p => $("fBi").style.width = p * 100 + "%"); } else s.video = URL.createObjectURL(f);
@@ -782,10 +833,12 @@ $("upf").addEventListener("submit", async e => {
 async function renderStudent(keepMsg) {
   if (!GAS) { $("top").innerHTML = `<a class="logo" href="#reviews"><img src="https://slatedigitalweb.github.io/jordanyounggolf-site/img/logo-128.png" alt="" width="38" height="38"><span>Swing Room</span></a><span class="demo">Demo: student view</span><span class="spacer"></span><button class="btn" id="toCoach">Coach view</button>`; $("toCoach").onclick = () => { location.hash = "reviews"; };
     $("whoPick").innerHTML = "Viewing as " + DB.students.map(s => `<button class="btn" data-tk="${esc(s.token)}" ${s.token === CUR.token ? 'style="border-color:var(--turf)"' : ""}>${esc(s.name)}</button>`).join(" "); }
-  else { $("top").innerHTML = `<span class="logo"><img src="https://slatedigitalweb.github.io/jordanyounggolf-site/img/logo-128.png" alt="" width="38" height="38"><span>Swing Room</span></span>`; $("whoPick").innerHTML = ""; }
+  else { $("top").innerHTML = `<span class="logo"><img src="https://slatedigitalweb.github.io/jordanyounggolf-site/img/logo-128.png" alt="" width="38" height="38"><span>Swing Room</span></span><span class="spacer"></span><a class="btn" href="${esc(BOOT.site)}training.html" target="_top">Team portal</a><a class="btn" href="${esc(BOOT.site)}" target="_top">Website</a>`; $("whoPick").innerHTML = ""; }
   const d = await api.studentLoad(); STU = d; if (!keepMsg) $("upMsg").textContent = "";
   $("st").textContent = "Hi " + d.student.name.split(" ")[0] + ", send Jordan your swing";
   const mine = d.sessions.slice().sort((a, b) => b.date.localeCompare(a.date));
+  const sent = d.sessions.filter(s => s.origin !== "coach"), done = sent.filter(s => s.status === "reviewed").length, paid = sent.filter(s => s.paid).length;
+  $("payBox").innerHTML = `<div><small>Swings sent</small><b>${sent.length}</b></div><div><small>Reviewed</small><b>${done}</b></div><div><small>Paid</small><b>${money(paid * PRICE)}</b></div><div><small>Balance due</small><b>${money((sent.length - paid) * PRICE)}</b></div><p>${money(PRICE)} per swing video you send. Videos Jordan posts for you are free.</p>`;
   $("mine").innerHTML = mine.length ? mine.map(s => { const done = s.status === "reviewed", nn = done ? d.notes.filter(n => n.sessionId === s.id).sort((a, b) => a.t - b.t) : [];
     return `<article>${s.origin === "coach" ? `<span class="from">From Jordan</span>` : ""}<header><b>${esc(s.origin === "coach" && s.title ? s.title : s.club + " · " + s.angle)}</b><span>${esc(nice(s.date))}${done && s.coachRating ? ` · Jordan: ${esc(s.coachRating)}/5` : ""}</span></header>
       ${done ? (nn.length ? `<ul>${nn.map(n => `<li><code>${fmt(n.t)}</code><span class="tag ${n.type}">${n.type === "work" ? "Work on" : "Keep it"}</span><span style="white-space:pre-line">${esc(n.text)}</span></li>`).join("")}</ul>` : `<span class="demo">Jordan watched this one. No notes.</span>`)
@@ -820,8 +873,20 @@ $("mine").addEventListener("click", e => { const b = e.target.closest("[data-wat
 $("whoPick").addEventListener("click", e => { const b = e.target.closest("[data-tk]"); if (b) { CUR.token = b.dataset.tk; renderStudent(); } });
 
 /* ---------- start ---------- */
+function renderSignIn() {
+  $("top").innerHTML = `<span class="logo"><img src="https://slatedigitalweb.github.io/jordanyounggolf-site/img/logo-128.png" alt="" width="38" height="38"><span>Swing Room</span></span><span class="spacer"></span><a class="btn" href="${esc(BOOT.site)}" target="_top">Website</a>`;
+  $("vSign").innerHTML = ROLE === "change"
+    ? `<div><h1 id="sgt">Choose your password first</h1><p class="lead">You signed in with a temporary password. Choose your own in the Team Training Portal, then come back here.</p></div><a class="btn go" style="justify-content:center;min-height:48px" href="${esc(BOOT.login)}" target="_top">Open the Team Training Portal</a>`
+    : `<div><h1 id="sgt">Sign in to send your swing</h1><p class="lead">The Swing Room uses your Team Training Portal account. Sign in, then you'll come straight back here to upload a swing and see Jordan's notes.</p></div>
+      <a class="btn go" style="justify-content:center;min-height:48px" href="${esc(BOOT.login)}" target="_top">Sign in</a>
+      <a class="btn" style="justify-content:center;min-height:48px" href="${esc(BOOT.signup)}" target="_top">Create an account</a>
+      <p class="demo" style="margin:0">Already a Jordan Young Golf student? You already have an account: choose Sign in, then "Forgot your password?" to set your password.</p>`;
+}
 (async () => {
-  if (GAS && BOOT.mode !== "student") DB = await api.load();
+  if (GAS) {
+    if (TOKEN) { try { const me = await api.whoami(); ROLE = me.role; } catch (e) { if (ROLE === "coach") ROLE = "none"; } }
+    if (ROLE === "coach") DB = await api.load();
+  }
   route();
 })();
 }
