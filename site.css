@@ -68,7 +68,7 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--gold-2);outline-off
 .hero .wrap{padding:clamp(120px,16vh,200px) 0 clamp(56px,8vh,96px)}
 .hero .mark{width:clamp(84px,9vw,118px);height:auto;margin-bottom:26px;filter:drop-shadow(0 10px 26px rgba(0,0,0,.45))}
 .hero .kick{color:var(--gold-2)}
-.hero h1{font-size:clamp(44px,7vw,92px);font-weight:500;text-transform:uppercase;letter-spacing:-.02em;max-width:900px}
+.hero h1{font-size:clamp(35px,5.6vw,74px);font-weight:500;text-transform:uppercase;letter-spacing:-.02em;max-width:900px}
 .hero h1 em{font-style:normal;color:var(--gold-2)}
 .hero .lead{color:rgba(255,255,255,.82);max-width:600px}
 .returning{margin-top:18px;font-size:15px;color:rgba(255,255,255,.78)}.returning a{color:var(--gold-2);font-weight:700;text-decoration:none;border-bottom:1px solid rgba(209,183,114,.5);padding-bottom:1px}.returning a:hover{color:#fff;border-color:#fff}

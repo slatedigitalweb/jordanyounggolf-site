@@ -455,6 +455,26 @@ function makeCore(env) {
       '<p style="font-size:13px;color:#6f6a62">This link works once and expires in ' + RESET_MIN + ' minutes. If you didn\'t ask for it, ignore this email and your password won\'t change.</p>' +
       '<p style="font-size:12px;color:#6f6a62;word-break:break-all">Button not working? Copy this link: ' + esc(link) + '</p>');
   }
+  /* Confirmation email to the family (Jordan gets a copy of every portal email). Never blocks the sign-up. */
+  var DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  function niceDate(d) { var m = String(d).match(/^(\d{4})-(\d{2})-(\d{2})$/); if (!m) return String(d); var dt = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])); return DAYS[dt.getUTCDay()] + ', ' + MONTHS[dt.getUTCMonth()] + ' ' + (+m[3]) + ', ' + m[1]; }
+  function niceTime(t) { var m = String(t || '').match(/^(\d{1,2}):(\d{2})/); if (!m) return ''; var h = +m[1]; return (h % 12 || 12) + ':' + m[2] + ' ' + (h < 12 ? 'AM' : 'PM'); }
+  function confirmJoin(classId, playerId, byAdmin) {
+    try {
+      var c = byId('Classes', classId), p = byId('Players', playerId); if (!c || !p) return;
+      var fam = byId('Families', p.family_id); if (!fam || !fam.email) return;
+      var inIt = S.all('Signups').filter(function (x) { return eq(x.class_id, c.id); }).map(function (x) { return String(x.player_id); });
+      var names = playersOf(fam.id).filter(function (x) { return inIt.indexOf(String(x.id)) >= 0; }).map(function (x) { return x.first_name + ' ' + x.last_name; });
+      if (!names.length) names = [p.first_name + ' ' + p.last_name];
+      var when = niceDate(c.class_date) + (c.start_time ? ', ' + niceTime(c.start_time) + (c.end_time ? ' – ' + niceTime(c.end_time) : '') : '');
+      var where = c.location || 'GameAbove Golf Performance Center';
+      var row = function (k, v) { return '<tr><td style="padding:6px 16px 6px 0;color:#6f6a62;vertical-align:top;white-space:nowrap">' + k + '</td><td style="padding:6px 0;font-weight:bold">' + esc(v) + '</td></tr>'; };
+      env.mail(fam.email, 'Confirmed: ' + c.title + ', ' + niceDate(c.class_date),
+        '<p>Hi ' + esc(fam.first_name || '') + ',</p><p>' + (byAdmin ? 'Jordan Young has added you to this session.' : 'You’re signed up for this session.') + '</p>' +
+        '<table style="border-collapse:collapse;font-size:15px;margin:4px 0 14px">' + row('Session', c.title) + row('Date', when) + row(names.length > 1 ? 'Players' : 'Player', names.join(', ')) + row('Location', where) + '</table>' +
+        '<p>Can’t make it? Remove yourself in the Team Training Portal or reply to this email.</p><p>Jordan Young Golf</p>');
+    } catch (e) {}
+  }
   var INVITE_DAYS = 14;
   function sendInvite(u, playerFirst, cls) {
     var t = env.random(32);
@@ -462,7 +482,7 @@ function makeCore(env) {
     S.insert('Resets', { id: env.hash(t), user_id: u.id, expires: env.now().ms + INVITE_DAYS * 864e5 });
     var link = env.resetLink(t) + '&welcome=1', forKid = playerFirst && playerFirst.toLowerCase() !== String(u.first_name).toLowerCase();
     env.mail(u.email, 'Jordan Young Golf: create your Team Training Portal account',
-      '<p>Hi ' + esc(u.first_name) + ',</p><p>Jordan Young added ' + (forKid ? esc(playerFirst) : 'you') + ' to the Team Training Portal, where you can see the training calendar and sign up for sessions' + (cls ? '. ' + (forKid ? esc(playerFirst) + ' is' : 'You\u2019re') + ' already on the roster for <b>' + esc(cls) + '</b>.' : '.') + '</p>' +
+      '<p>Hi ' + esc(u.first_name) + ',</p><p>Jordan Young added ' + (forKid ? esc(playerFirst) : 'you') + ' to the Team Training Portal, where you can see the training calendar and sign up for sessions' + (cls ? '. ' + (forKid ? esc(playerFirst) + ' is' : 'You\u2019re') + ' already on the roster for <b>' + cls + '</b>.' : '.') + '</p>' +
       '<p>Tap the button to choose your password and finish setting up your account. You\u2019ll sign in with <b>' + esc(u.email) + '</b>.</p>' +
       '<p><a href="' + esc(link) + '" style="display:inline-block;background:#A29061;color:#ffffff;text-decoration:none;font-weight:bold;font-size:15px;padding:13px 24px;border-radius:10px">Create my account</a></p>' +
       '<p style="font-size:13px;color:#6f6a62">This link works once and expires in ' + INVITE_DAYS + ' days. After that, use \u201cForgot password\u201d on the sign-in page.</p>' +
@@ -580,7 +600,7 @@ function makeCore(env) {
     },
     familyJoin: function (session, classId, playerId) {
       var u = need(session); if (!playersOf(u.id).some(function (p) { return eq(p.id, playerId); })) return 'closed';
-      return join(classId, playerId, u.id, false);
+      var r = join(classId, playerId, u.id, false); if (r === 'joined') confirmJoin(classId, playerId, false); return r;
     },
     familyLeave: function (session, classId, playerId) {
       var u = need(session), c = byId('Classes', classId);
@@ -610,14 +630,14 @@ function makeCore(env) {
     publishClass: function (session, id) { need(session, true); S.update('Classes', id, { status: 'published' }); return 'updated'; },
     deleteClass: function (session, id) { need(session, true); S.remove('Signups', function (x) { return eq(x.class_id, id); }); S.remove('Classes', function (c) { return eq(c.id, id); }); return 'deleted'; },
     deleteTemplate: function (session, id) { need(session, true); S.remove('Templates', function (t) { return eq(t.id, id); }); return 'tpldeleted'; },
-    rosterAdd: function (session, classId, playerId) { var u = need(session, true), r = join(classId, playerId, u.id, true); return r === 'joined' ? 'added' : r; },
+    rosterAdd: function (session, classId, playerId) { var u = need(session, true), r = join(classId, playerId, u.id, true); if (r === 'joined') confirmJoin(classId, playerId, true); return r === 'joined' ? 'added' : r; },
     rosterRemove: function (session, classId, playerId) { need(session, true); S.remove('Signups', function (x) { return eq(x.class_id, classId) && eq(x.player_id, playerId); }); return 'removed'; },
     addStudent: function (session, v) {
       var me_ = need(session, true), c = v.class_id ? byId('Classes', v.class_id) : null;
       if (v.class_id && !c) err('That session was deleted.');
       var r = addStudent(v); if (r.error) err(r.error);
-      if (c) r.joined = join(c.id, r.playerId, me_.id, true);
-      if (r._user) { sendInvite(r._user, s(v.first_name, 60), c ? c.title + ' (' + c.class_date + ')' : ''); delete r._user; }
+      if (c) { r.joined = join(c.id, r.playerId, me_.id, true); if (r.joined === 'joined' && !r._user) confirmJoin(c.id, r.playerId, true); }
+      if (r._user) { sendInvite(r._user, s(v.first_name, 60), c ? esc(c.title) + '</b> on <b>' + niceDate(c.class_date) + (c.start_time ? ', ' + niceTime(c.start_time) : '') + '</b> at <b>' + esc(c.location || 'GameAbove Golf Performance Center') : ''); delete r._user; }
       return r;
     },
     emailInvite: function (session, uid) {
@@ -748,7 +768,7 @@ function demoEnv() {
     c.importRows(A, "Ty, Cole, dana.cole@example.com, Adult\nRiley, Grant, riley.grant@example.com, Junior", true);
     [["College Qualifying Prep",2,"10:00","11:00",6,"College"],["Junior Range Day",4,"16:00","17:00",4,"Junior"],["Junior Scoring",6,"15:00","17:00",4,"Junior"],["Adult Short Game",9,"18:00","19:00",6,"Adult"],
      ["Junior Putting",11,"16:00","17:00",2,"Junior"],["College Course Play",16,"10:00","11:00",6,"College"],["Adult Course Play",18,"17:00","19:00",4,"Adult"],["Open Practice",23,"12:00","14:00",8,""]]
-      .forEach(([title, n, st, en, spots, groups], i) => c.saveClass(A, { title, class_date: d(n), start_time: st, end_time: en, spots, groups, location: "Strategic Fox Clubhouse", notes: title === "Junior Putting" ? "Bring your putter. We'll finish with a putting game." : "", status: "published", save_template: i === 1, template_name: "Saturday junior clinic" }));
+      .forEach(([title, n, st, en, spots, groups], i) => c.saveClass(A, { title, class_date: d(n), start_time: st, end_time: en, spots, groups, location: "GameAbove Golf Performance Center", notes: title === "Junior Putting" ? "Bring your putter. We'll finish with a putting game." : "", status: "published", save_template: i === 1, template_name: "Saturday junior clinic" }));
     c.saveClass(A, { title: "Holiday Clinic (planning)", class_date: d(14), start_time: "13:00", end_time: "15:00", spots: 6, groups: "", status: "draft" });
     const D = c.adminLoad(A), cls = t => D.classes.find(x => x.title === t).id, pl = f => D.players.find(x => x.first_name === f).id;
     [["Junior Range Day","Jamie"],["Junior Putting","Ava"],["Junior Putting","Jamie"],["Adult Short Game","Lee"]].forEach(([t, f]) => c.rosterAdd(A, cls(t), pl(f)));
@@ -1045,7 +1065,7 @@ function classForm() {
       <div class="row2">${timePicker("start", c.start_time || "09:00", "Start time")}${timePicker("end", c.end_time || "10:00", "End time")}</div>
       <fieldset class="spotpick"><legend>Spots available</legend>${[2, 3, 4, 5, 6].map(n => `<label class="chip"><input type="radio" name="spots" value="${n}" ${spots === n ? "checked" : ""}><span>${n}</span></label>`).join("")}<label class="chip other">Other <input type="number" name="spots_other" min="1" max="30" value="${[2, 3, 4, 5, 6].includes(spots) ? "" : spots}" aria-label="Other number of spots"></label></fieldset>
       <fieldset class="grpick"><legend>Who can join? <span class="opt">(none ticked = everyone)</span></legend>${CFG.groups.map(g => `<label class="gchip ${gClass(g)}"><input type="checkbox" name="groups" value="${esc(g)}" ${chosen.includes(g) ? "checked" : ""}><span>${esc(g)}</span></label>`).join("")}</fieldset>
-      <label>Location <span class="opt">(optional)</span><input name="location" maxlength="120" value="${esc(c.location)}" placeholder="e.g. Practice green"></label>
+      <label>Location <span class="opt">(optional)</span><input name="location" maxlength="120" value="${esc(editing ? c.location : (c.location || "GameAbove Golf Performance Center"))}" placeholder="e.g. GameAbove Golf Performance Center"></label>
       <label>Notes for families <span class="opt">(optional)</span><textarea name="notes" rows="3" maxlength="1000" placeholder="Focus of the session, what to bring">${esc(c.notes)}</textarea></label>
       ${editing ? "" : `<label class="check"><input type="checkbox" name="save_template" value="1"> Also save as a template</label><label class="tplname">Template name<input name="template_name" maxlength="80" placeholder="e.g. Saturday junior clinic"></label>`}
       <div class="btnrow"><button class="btn" name="status" value="published">${editing && c.status === "published" ? "Save changes" : "Publish"}</button><button class="btn ghost" name="status" value="draft">${editing && c.status === "published" ? "Unpublish (save as draft)" : "Save as draft"}</button></div>
@@ -1340,6 +1360,9 @@ async function demoAs(who) {
 (async () => {
   if (GAS) { if (BOOT.cfg) CFG = BOOT.cfg; }
   else { const env = demoEnv(); DEMO = { env, core: makeCore(env) }; }
+  if (GAS && BOOT.reset && BOOT.resetInfo) { // invite or reset link: open "choose a password" at once, no extra trips
+    ST.data = { classes: [], hidden: true, cfg: CFG }; ST.resetToken = BOOT.reset; ST.resetEmail = BOOT.resetInfo.email || ""; ST.welcome = !!BOOT.welcome; ST.err = ""; ST.view = "reset"; return render();
+  }
   const stored = storedSession();
   let first = null; // live portal: who you are and your data come back in one trip
   const copy = GAS && stored && !BOOT.reset && !BOOT.next ? await readCopy(stored) : null;
