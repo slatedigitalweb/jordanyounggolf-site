@@ -361,6 +361,19 @@ function demoEmail(s, st) {
     nn.map(n => `${fmt(n.t)}  ${n.type === "work" ? "Work on" : "Keep it"}: ${n.text.replace(/\n/g, " · ")}`).join("\n") +
     `\n\nWatch it with my drawings: [your Swing Room link]\n\nJordan`;
 }
+// Videos come through the portal in pieces; no Google key or public link ever reaches the browser.
+const VBLOBS = {};
+async function videoBlob(id, onP) {
+  if (VBLOBS[id]) return VBLOBS[id];
+  const parts = []; let start = 0, size = 1, mime = "video/mp4";
+  while (start < size) {
+    const r = await sw("videoChunk", id, start); size = r.size; mime = r.mime || mime;
+    const bin = atob(r.b64 || ""); if (!bin.length) break;
+    const u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    parts.push(u8); start += u8.length; if (onP) onP(Math.min(100, Math.round(start / size * 100)));
+  }
+  return (VBLOBS[id] = URL.createObjectURL(new Blob(parts, { type: mime })));
+}
 const sw = (name, ...args) => run("swingApi", name, TOKEN, args).catch(e => { const m = String(e && e.message || e); if (/SIGNED_OUT|MUST_CHANGE/.test(m)) { ROLE = /MUST/.test(m) ? "change" : "none"; route(); } throw new Error(m.replace(/^(Exception|Error):\s*/, "")); });
 const api = GAS ? {
   whoami: () => sw("whoami"),
@@ -373,7 +386,7 @@ const api = GAS ? {
   email: id => sw("emailNotes", id),
   complete: id => sw("complete", id),
   setPaid: (ids, paid) => sw("setPaid", ids, paid),
-  videoSrc: async s => { if (!s.fileId) return ""; const tok = await sw("videoToken"); const r = await fetch(["https:", "", "www.googleapis.com", "drive", "v3", "files", ""].join("/") + encodeURIComponent(s.fileId) + "?alt=media", { headers: { Authorization: "Bearer " + tok } }); if (!r.ok) throw new Error("Drive said " + r.status); return URL.createObjectURL(await r.blob()); },
+  videoSrc: async s => s.fileId ? videoBlob(s.id, p => { const nv = $("nv"); if (nv && !nv.classList.contains("hide")) nv.textContent = "Loading swing… " + p + "%"; }) : "",
   analyze: (s, frames, meta) => sw("analyze", s.id, frames, meta),
   studentLoad: () => sw("studentLoad"),
   studentSubmit: (meta, file, onP) => gasUpload(file, onP).then(fileId => sw("studentSubmit", { ...meta, fileId }))
@@ -865,26 +878,14 @@ function openPlayer(id) {
   $("spMsg").classList.add("hide"); loadStudentVideo(s);
   $("sPlay").classList.remove("hide"); $("sPlay").scrollIntoView({ behavior: "smooth", block: "start" }); setTimeout(sizeSv, 60);
 }
-const VBLOBS = {};
 async function loadStudentVideo(s) {
   if (!GAS) { sv.src = s.videoUrl; sv.load(); return; }
-  if (VBLOBS[s.id]) { sv.src = VBLOBS[s.id]; sv.load(); return; }
   const msg = $("spMsg"), show = t => { msg.textContent = t; msg.classList.remove("hide"); };
   sv.removeAttribute("src"); show("Loading the video…");
   try {
-    const parts = []; let start = 0, size = 1, mime = "video/mp4";
-    while (start < size) {
-      const r = await sw("videoChunk", s.id, start); size = r.size; mime = r.mime || mime;
-      const bin = atob(r.b64 || ""); if (!bin.length) break;
-      const u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
-      parts.push(u8); start += u8.length;
-      if (STU_OPEN !== s.id) return;
-      show("Loading the video… " + Math.min(100, Math.round(start / size * 100)) + "%");
-    }
-    VBLOBS[s.id] = URL.createObjectURL(new Blob(parts, { type: mime }));
-    if (STU_OPEN !== s.id) return;
-    msg.classList.add("hide"); sv.src = VBLOBS[s.id]; sv.load();
-  } catch (e) { if (STU_OPEN !== s.id) return; msg.classList.add("hide"); sv.src = s.videoUrl; sv.load(); }
+    const url = await videoBlob(s.id, p => { if (STU_OPEN === s.id) show("Loading the video… " + p + "%"); });
+    if (STU_OPEN !== s.id) return; msg.classList.add("hide"); sv.src = url; sv.load();
+  } catch (e) { if (STU_OPEN === s.id) show("The video didn't load. Check your connection and press Watch again."); }
 }
 function closePlayer() { STU_OPEN = null; STU_NOTE = null; sv.pause(); sv.removeAttribute("src"); sv.load(); $("sPlay").classList.add("hide"); }
 $("spClose").onclick = closePlayer;
