@@ -373,7 +373,7 @@ const api = GAS ? {
   email: id => sw("emailNotes", id),
   complete: id => sw("complete", id),
   setPaid: (ids, paid) => sw("setPaid", ids, paid),
-  videoSrc: async s => { if (!s.fileId) return ""; const tok = await sw("videoToken"); const r = await fetch("https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(s.fileId) + "?alt=media", { headers: { Authorization: "Bearer " + tok } }); if (!r.ok) throw new Error("Drive said " + r.status); return URL.createObjectURL(await r.blob()); },
+  videoSrc: async s => { if (!s.fileId) return ""; const tok = await sw("videoToken"); const r = await fetch("https:\/\/www.googleapis.com/drive/v3/files/" + encodeURIComponent(s.fileId) + "?alt=media", { headers: { Authorization: "Bearer " + tok } }); if (!r.ok) throw new Error("Drive said " + r.status); return URL.createObjectURL(await r.blob()); },
   analyze: (s, frames, meta) => sw("analyze", s.id, frames, meta),
   studentLoad: () => sw("studentLoad"),
   studentSubmit: (meta, file, onP) => gasUpload(file, onP).then(fileId => sw("studentSubmit", { ...meta, fileId }))
@@ -456,7 +456,7 @@ function route() {
 addEventListener("hashchange", route);
 
 /* ---------- reviews dashboard ---------- */
-function renderTopReviews() { $("top").innerHTML = `<a class="logo" href="#reviews"><img src="https://slatedigitalweb.github.io/jordanyounggolf-site/img/logo-128.png" alt="" width="38" height="38"><span>Swing Room</span></a>${GAS ? `<span class="spacer"></span><a class="btn" href="${esc(BOOT.site)}training.html" target="_top" style="text-decoration:none">Team portal</a><a class="btn" href="${esc(BOOT.site)}" target="_top" style="text-decoration:none">Website</a>` : '<span class="demo">Demo with sample students</span><span class="spacer"></span><a class="btn" href="index.html" style="text-decoration:none">Back to website</a><button class="btn" id="toStu">Student view</button>'}`; if (!GAS) $("toStu").onclick = () => { location.hash = "student"; }; }
+function renderTopReviews() { $("top").innerHTML = `<a class="logo" href="#reviews"><img src="https:\/\/slatedigitalweb.github.io/jordanyounggolf-site/img/logo-128.png" alt="" width="38" height="38"><span>Swing Room</span></a>${GAS ? `<span class="spacer"></span><a class="btn" href="${esc(BOOT.site)}training.html" target="_top" style="text-decoration:none">Team portal</a><a class="btn" href="${esc(BOOT.site)}" target="_top" style="text-decoration:none">Website</a>` : '<span class="demo">Demo with sample students</span><span class="spacer"></span><a class="btn" href="index.html" style="text-decoration:none">Back to website</a><button class="btn" id="toStu">Student view</button>'}`; if (!GAS) $("toStu").onclick = () => { location.hash = "student"; }; }
 const stuName = id => (DB.students.find(s => s.id === id) || {}).name || "Student";
 const notesOf = id => DB.notes.filter(n => n.sessionId === id).sort((a, b) => a.t - b.t);
 function card(s) {
@@ -662,7 +662,7 @@ function showPNote() { const n = D.activeNote && DB.notes.find(x => x.id === D.a
 function sessionOptions() { return DB.sessions.filter(s => s.studentId === CUR.stu).sort((a, b) => b.date.localeCompare(a.date)).map(s => `<option value="${esc(s.id)}" ${s.id === CUR.sid ? "selected" : ""}>${esc(nice(s.date))} · ${esc(s.club)}</option>`).join(""); }
 function renderTopRoom() {
   const top = $("top");
-  top.innerHTML = `<a class="logo" href="#reviews"><img src="https://slatedigitalweb.github.io/jordanyounggolf-site/img/logo-128.png" alt="" width="38" height="38"><span>Swing Room</span></a>
+  top.innerHTML = `<a class="logo" href="#reviews"><img src="https:\/\/slatedigitalweb.github.io/jordanyounggolf-site/img/logo-128.png" alt="" width="38" height="38"><span>Swing Room</span></a>
    <select id="pickStu" aria-label="Student">${DB.students.map(s => `<option value="${esc(s.id)}" ${s.id === CUR.stu ? "selected" : ""}>${esc(s.name)}</option>`).join("")}</select>
    <select id="pickSes" aria-label="Swing">${sessionOptions() || "<option>No swings yet</option>"}</select>
    <button class="btn" id="newS">+ New swing</button><button class="btn" id="editS">Edit</button>
@@ -831,9 +831,9 @@ $("upf").addEventListener("submit", async e => {
   $("send").disabled = false; setTimeout(() => $("bar").classList.add("hide"), 1500);
 });
 async function renderStudent(keepMsg) {
-  if (!GAS) { $("top").innerHTML = `<a class="logo" href="#reviews"><img src="https://slatedigitalweb.github.io/jordanyounggolf-site/img/logo-128.png" alt="" width="38" height="38"><span>Swing Room</span></a><span class="demo">Demo: student view</span><span class="spacer"></span><button class="btn" id="toCoach">Coach view</button>`; $("toCoach").onclick = () => { location.hash = "reviews"; };
+  if (!GAS) { $("top").innerHTML = `<a class="logo" href="#reviews"><img src="https:\/\/slatedigitalweb.github.io/jordanyounggolf-site/img/logo-128.png" alt="" width="38" height="38"><span>Swing Room</span></a><span class="demo">Demo: student view</span><span class="spacer"></span><button class="btn" id="toCoach">Coach view</button>`; $("toCoach").onclick = () => { location.hash = "reviews"; };
     $("whoPick").innerHTML = "Viewing as " + DB.students.map(s => `<button class="btn" data-tk="${esc(s.token)}" ${s.token === CUR.token ? 'style="border-color:var(--turf)"' : ""}>${esc(s.name)}</button>`).join(" "); }
-  else { $("top").innerHTML = `<span class="logo"><img src="https://slatedigitalweb.github.io/jordanyounggolf-site/img/logo-128.png" alt="" width="38" height="38"><span>Swing Room</span></span><span class="spacer"></span><a class="btn" href="${esc(BOOT.site)}training.html" target="_top">Team portal</a><a class="btn" href="${esc(BOOT.site)}" target="_top">Website</a>`; $("whoPick").innerHTML = ""; }
+  else { $("top").innerHTML = `<span class="logo"><img src="https:\/\/slatedigitalweb.github.io/jordanyounggolf-site/img/logo-128.png" alt="" width="38" height="38"><span>Swing Room</span></span><span class="spacer"></span><a class="btn" href="${esc(BOOT.site)}training.html" target="_top">Team portal</a><a class="btn" href="${esc(BOOT.site)}" target="_top">Website</a>`; $("whoPick").innerHTML = ""; }
   const d = await api.studentLoad(); STU = d; if (!keepMsg) $("upMsg").textContent = "";
   $("st").textContent = "Hi " + d.student.name.split(" ")[0] + ", send Jordan your swing";
   const mine = d.sessions.slice().sort((a, b) => b.date.localeCompare(a.date));
@@ -874,7 +874,7 @@ $("whoPick").addEventListener("click", e => { const b = e.target.closest("[data-
 
 /* ---------- start ---------- */
 function renderSignIn() {
-  $("top").innerHTML = `<span class="logo"><img src="https://slatedigitalweb.github.io/jordanyounggolf-site/img/logo-128.png" alt="" width="38" height="38"><span>Swing Room</span></span><span class="spacer"></span><a class="btn" href="${esc(BOOT.site)}" target="_top">Website</a>`;
+  $("top").innerHTML = `<span class="logo"><img src="https:\/\/slatedigitalweb.github.io/jordanyounggolf-site/img/logo-128.png" alt="" width="38" height="38"><span>Swing Room</span></span><span class="spacer"></span><a class="btn" href="${esc(BOOT.site)}" target="_top">Website</a>`;
   $("vSign").innerHTML = ROLE === "change"
     ? `<div><h1 id="sgt">Choose your password first</h1><p class="lead">You signed in with a temporary password. Choose your own in the Team Training Portal, then come back here.</p></div><a class="btn go" style="justify-content:center;min-height:48px" href="${esc(BOOT.login)}" target="_top">Open the Team Training Portal</a>`
     : `<div><h1 id="sgt">Sign in to send your swing</h1><p class="lead">The Swing Room uses your Team Training Portal account. Sign in, then you'll come straight back here to upload a swing and see Jordan's notes.</p></div>
