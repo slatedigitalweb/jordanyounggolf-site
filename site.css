@@ -216,3 +216,5 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--gold-2);outline-off
 .nav .brand img{transition:width .3s,height .3s,transform .3s,filter .3s;position:relative;z-index:2}
 html.scrolled .nav .brand img{width:76px;height:76px;transform:translateY(18px);filter:drop-shadow(0 8px 16px rgba(0,0,0,.45))}
 @media (max-width:640px){html.scrolled .nav .brand img{width:58px;height:58px;transform:translateY(12px)}}
+
+.lg-21xga{width:clamp(220px,26vw,330px)}
