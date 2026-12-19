@@ -231,3 +231,8 @@ html.scrolled .nav .brand img{width:76px;height:76px;transform:translateY(18px);
 .clist a i.fa-facebook-f{background:#1877f2}
 .clist a i.fa-linkedin-in{background:#0a66c2}
 .clist a i.fa-envelope,.clist a i.fa-phone{background:var(--gold-d)}
+
+.quotes .stars{color:var(--gold);letter-spacing:3px;font-size:16px}
+.quotes figure p{flex:1}
+.quotes figcaption span{display:block;font-weight:400;opacity:.7;font-size:13px;margin-top:2px}
+.src a{color:var(--gold-d);font-weight:700;text-decoration:none}.src a:hover{text-decoration:underline}
