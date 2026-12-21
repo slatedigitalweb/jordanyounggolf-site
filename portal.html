@@ -367,18 +367,33 @@ function demoEmail(s, st) {
     `\n\nWatch it with my drawings: [your Swing Room link]\n\nJordan`;
 }
 // Videos come through the portal in pieces; no Google key or public link ever reaches the browser.
-const VBLOBS = {};
-async function videoBlob(id, onP) {
-  if (VBLOBS[id]) return VBLOBS[id];
-  const parts = []; let start = 0, size = 1, mime = "video/mp4";
-  while (start < size) {
-    const r = await sw("videoChunk", id, start); size = r.size; mime = r.mime || mime;
-    const bin = atob(r.b64 || ""); if (!bin.length) break;
-    const u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
-    parts.push(u8); start += u8.length; if (onP) onP(Math.min(100, Math.round(start / size * 100)));
-  }
-  return (VBLOBS[id] = URL.createObjectURL(new Blob(parts, { type: mime })));
+const VBLOBS = {}, VPEND = {};
+/* saved copies in this browser, so a swing opened before shows straight away */
+let VDBP = null;
+const vdb = () => VDBP || (VDBP = new Promise(ok => { try { const r = indexedDB.open("jy-swing-videos", 1); r.onupgradeneeded = () => r.result.createObjectStore("v"); r.onsuccess = () => ok(r.result); r.onerror = () => ok(null); } catch (e) { ok(null); } }));
+const vget = async id => { const db = await vdb(); if (!db) return null; return new Promise(ok => { try { const q = db.transaction("v").objectStore("v").get(id); q.onsuccess = () => ok(q.result || null); q.onerror = () => ok(null); } catch (e) { ok(null); } }); };
+const vput = async (id, blob) => { const db = await vdb(); if (!db) return; try { const st = db.transaction("v", "readwrite").objectStore("v"); st.put({ blob, t: Date.now() }, id); const all = []; st.openCursor().onsuccess = e => { const c = e.target.result; if (c) { all.push([c.key, c.value.t]); c.continue(); } else { const old = Date.now() - 14 * 864e5; all.sort((a, b) => b[1] - a[1]).forEach(([k, t], n) => { if (n >= 30 || t < old) st.delete(k); }); } }; } catch (e) {} };
+const b64bytes = async b64 => b64 ? new Uint8Array(await (await fetch("data:application/octet-stream;base64," + b64)).arrayBuffer()) : new Uint8Array(0);
+function videoBlob(id, onP) {
+  if (VBLOBS[id]) return Promise.resolve(VBLOBS[id]);
+  if (VPEND[id]) { if (onP) VPEND[id].ls.push(onP); return VPEND[id].p; }
+  const ls = onP ? [onP] : [], tell = n => ls.forEach(f => { try { f(n); } catch (e) {} });
+  const p = (async () => {
+    const hit = await vget(id); if (hit && hit.blob && hit.blob.size) return (VBLOBS[id] = URL.createObjectURL(hit.blob));
+    const first = await sw("videoChunk", id, 0), size = first.size, mime = first.mime || "video/mp4", head = await b64bytes(first.b64), CH = head.length || 1;
+    let got = head.length; tell(Math.min(100, Math.round(got / Math.max(size, 1) * 100)));
+    const starts = []; for (let st = CH; st < size; st += CH) starts.push(st);
+    const out = new Array(starts.length); let next = 0;
+    await Promise.all(Array.from({ length: Math.min(4, starts.length) }, async () => { while (next < starts.length) { const k = next++; out[k] = await b64bytes((await sw("videoChunk", id, starts[k])).b64); got += out[k].length; tell(Math.min(100, Math.round(got / size * 100))); } }));
+    const blob = new Blob([head, ...out], { type: mime }); vput(id, blob);
+    return (VBLOBS[id] = URL.createObjectURL(blob));
+  })();
+  VPEND[id] = { p, ls }; p.finally(() => { delete VPEND[id]; }).catch(() => {});
+  return p;
 }
+/* fetch the swings most likely to be opened next while the page is idle */
+let PREF = Promise.resolve();
+const prefetchVideos = ids => { if (!GAS) return; ids.filter(Boolean).forEach(id => { PREF = PREF.then(() => VBLOBS[id] ? 0 : videoBlob(id).catch(() => 0)); }); };
 const sw = (name, ...args) => run("swingApi", name, TOKEN, args).catch(e => { const m = String(e && e.message || e); if (/SIGNED_OUT|MUST_CHANGE/.test(m)) { ROLE = /MUST/.test(m) ? "change" : "none"; route(); } throw new Error(m.replace(/^(Exception|Error):\s*/, "")); });
 const api = GAS ? {
   whoami: () => sw("whoami"),
@@ -855,7 +870,7 @@ async function renderStudent(keepMsg) {
   if (!GAS) { $("top").innerHTML = `<a class="logo" href="#reviews"><img src="${LOGO}" alt="" width="38" height="38"><span>Swing Room</span></a><span class="demo">Demo: student view</span><span class="spacer"></span><button class="btn" id="toCoach">Coach view</button>`; $("toCoach").onclick = () => { location.hash = "reviews"; };
     $("whoPick").innerHTML = "Viewing as " + DB.students.map(s => `<button class="btn" data-tk="${esc(s.token)}" ${s.token === CUR.token ? 'style="border-color:var(--turf)"' : ""}>${esc(s.name)}</button>`).join(" "); }
   else { $("top").innerHTML = `<span class="logo"><img src="${LOGO}" alt="" width="38" height="38"><span>Swing Room</span></span><span class="spacer"></span><a class="btn" href="${esc(BOOT.site)}training.html" target="_top">Team portal</a><a class="btn" href="${esc(BOOT.site)}" target="_top">Website</a>`; $("whoPick").innerHTML = ""; }
-  const d = await api.studentLoad(); STU = d; if (!keepMsg) $("upMsg").textContent = "";
+  const d = await api.studentLoad(); STU = d; prefetchVideos(d.sessions.filter(x => x.videoUrl).sort((a, b) => String(b.date).localeCompare(String(a.date))).slice(0, 2).map(x => x.id)); if (!keepMsg) $("upMsg").textContent = "";
   $("st").textContent = "Hi " + d.student.name.split(" ")[0] + ", send Jordan your swing";
   const mine = d.sessions.slice().sort((a, b) => b.date.localeCompare(a.date));
   const sent = d.sessions.filter(s => s.origin !== "coach"), done = sent.filter(s => s.status === "reviewed").length, paid = sent.filter(s => s.paid).length;
@@ -1006,6 +1021,7 @@ v1.addEventListener("loadedmetadata", () => { v1.muted = !(SES && /^voice-over/i
     if (ROLE === "coach") DB = await api.load();
   }
   route();
+  if (GAS && ROLE === "coach" && DB && DB.sessions) prefetchVideos(DB.sessions.filter(x => x.fileId && x.status !== "reviewed").sort((a, b) => String(b.date).localeCompare(String(a.date))).slice(0, 4).map(x => x.id));
 })();
 }
 </script>
