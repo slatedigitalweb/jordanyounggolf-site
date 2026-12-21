@@ -137,11 +137,15 @@ a.btn,a.btn:visited{color:var(--ink);text-decoration:none}.dhead .ball.logo-av{b
 .scrub{flex:1 1 200px;position:relative;height:28px}
 .scrub input{position:absolute;inset:0;padding:0;background:none;border:0;accent-color:var(--turf)}
 .cps{position:absolute;left:0;right:0;top:-2px;height:0}
-.cps b{position:absolute;width:2px;height:8px;background:var(--sky);transform:translateX(-1px)}
+.cps b{position:absolute;width:2px;height:12px;top:-2px;background:var(--sky);transform:translateX(-1px);z-index:2;pointer-events:none} .cps b::after{content:attr(data-l);position:absolute;bottom:100%;left:50%;transform:translateX(-50%);font:700 10px/1 var(--h);color:var(--sky);background:var(--p1);padding:1px 3px;border-radius:3px;white-space:nowrap}
 .spd button{padding:4px 8px;font-size:13px}
 .chips{display:flex;gap:6px;flex-wrap:wrap;padding:6px 12px;background:var(--p1);border-top:1px solid var(--line);align-items:center;font-size:13px;color:var(--mut)}
 .chips button{background:var(--p2);border:1px solid var(--line);border-radius:999px;padding:4px 11px;font-size:13px;font-weight:600}
 .chips button.set{border-color:var(--sky);color:var(--sky)}
+.chips .cpclr{color:var(--flag)} .chips button.rec{background:#c0392b;border-color:#c0392b;color:#fff} .chips button[aria-pressed=true]{border-color:#ffc83c;color:#ffc83c}
+.recdot{position:absolute;right:12px;top:10px;z-index:5;background:#c0392b;color:#fff;font:700 13px var(--h);letter-spacing:.08em;padding:4px 10px;border-radius:6px}
+.trimbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 12px;background:var(--p1);border-top:1px solid var(--line);font-size:13px} .trimbar b{font-variant-numeric:tabular-nums} .trimbar .btn{padding:6px 12px;min-height:0;font-size:13px} .trimbar .spacer{flex:1}
+.cps i.trim{position:absolute;top:4px;height:22px;background:rgba(255,200,60,.22);border-left:2px solid #ffc83c;border-right:2px solid #ffc83c;pointer-events:none}
 .side{background:var(--p1);border-left:1px solid var(--line);display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;min-height:0}
 .shead{padding:14px 16px 10px;border-bottom:1px solid var(--line);display:grid;gap:8px}
 .shead h2{font-size:24px}
@@ -192,7 +196,7 @@ a.btn,a.btn:visited{color:var(--ink);text-decoration:none}.dhead .ball.logo-av{b
     <div class="stage" id="stage">
       <div class="vwrap" id="w1"><span class="vlabel hide" id="l1"></span><video id="v1" playsinline muted preload="auto"></video><canvas id="cv"></canvas><div class="novideo hide" id="nv"></div></div>
       <div class="vwrap hide" id="w2"><span class="vlabel" id="l2"></span><video id="v2" playsinline muted preload="auto"></video></div>
-      <div class="pnote hide" id="pnote"></div>
+      <div class="pnote hide" id="pnote"></div><div class="recdot hide" id="recdot">● REC <span id="rect">0:00</span></div>
     </div>
     <div>
       <div class="chips" id="chips"><span>Positions</span></div>
@@ -207,6 +211,7 @@ a.btn,a.btn:visited{color:var(--ink);text-decoration:none}.dhead .ball.logo-av{b
         <span id="zl" style="font-size:13px;min-width:40px;text-align:center">100%</span>
         <button class="ico" id="zi" aria-label="Zoom in"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M8 11h6M11 8v6M20 20l-4-4"/></svg></button>
       </div>
+      <div class="trimbar hide" id="trimbar"></div>
     </div>
   </section>
   <aside class="side" aria-label="Notes">
@@ -331,7 +336,7 @@ const fmt = t => { t = Math.max(0, t || 0); const m = Math.floor(t / 60), s = t 
 const today = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
 const nice = d => { const [y, m, dd] = String(d).split("-").map(Number); return new Date(y, m - 1, dd).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", year: "numeric" }); };
 const toast = msg => { const t = $("toast"); t.textContent = msg; t.classList.remove("hide"); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.add("hide"), 2400); };
-const POS = ["Address", "Takeaway", "Top", "Impact", "Finish"];
+const POS = ["P1", "P2", "P3", "P4", "P5", "P6", "P7", "P8", "P9"]; const POS_NAME = { P1: "Address", P2: "Takeaway, shaft parallel", P3: "Lead arm parallel", P4: "Top", P5: "Lead arm parallel, downswing", P6: "Shaft parallel, downswing", P7: "Impact", P8: "Shaft parallel, follow-through", P9: "Lead arm parallel, follow-through" }; const POS_OLD = { Address: "P1", Takeaway: "P2", Top: "P4", Impact: "P7", Finish: "P9" }; const migrateCp = s => { const cp = s && s.checkpoints; if (!cp) return; Object.keys(POS_OLD).forEach(k => { if (cp[k] != null) { if (cp[POS_OLD[k]] == null) cp[POS_OLD[k]] = cp[k]; delete cp[k]; } }); }; const REC = { on: false }, TRIM = { a: 0, b: 0, open: false };
 
 /* ---------- data layer: Apps Script or in-page demo ---------- */
 const run = (fn, ...a) => new Promise((ok, no) => google.script.run.withSuccessHandler(ok).withFailureHandler(no)[fn](...a));
@@ -639,18 +644,21 @@ $("zi").onclick = () => setZoom(D.zoom + .25); $("zo").onclick = () => setZoom(D
 
 /* ---------- swing room: positions (P-checkpoints) ---------- */
 function renderChips() {
-  const cp = (SES && SES.checkpoints) || {};
-  $("chips").innerHTML = `<span>Positions</span>` + POS.map(p => `<button data-p="${p}" class="${cp[p] != null ? "set" : ""}" title="${cp[p] != null ? "Jump to " + p + ". Shift-click to move it here." : "Mark the current frame as " + p}">${p}${cp[p] != null ? " · " + fmt(cp[p]) : " +"}</button>`).join("") + `<span class="spacer"></span><button id="cmpB">${D.cmp ? "Close compare" : "Compare swings"}</button><button id="presB">Present (F)</button>`;
+  migrateCp(SES); const cp = (SES && SES.checkpoints) || {};
+  $("chips").innerHTML = `<span>Positions</span>` + POS.map(p => `<button data-p="${p}" class="${cp[p] != null ? "set" : ""}" title="${p} · ${POS_NAME[p]}. ${cp[p] != null ? "Click to jump here, shift-click to move it to this frame." : "Click to mark the current frame."}">${p}${cp[p] != null ? " · " + fmt(cp[p]) : ""}</button>`).join("") + `<button id="cpClr" class="cpclr" title="Clear all positions on this swing">Clear</button><span class="spacer"></span><button id="trimB" aria-pressed="${TRIM.open}">Trim clip</button><button id="voB" class="${REC.on ? "rec" : ""}">${REC.on ? "■ Stop voice-over" : "● Record voice-over"}</button><button id="cmpB">${D.cmp ? "Close compare" : "Compare swings"}</button><button id="presB">Present (F)</button>`;
   renderCps();
 }
-function renderCps() { const cp = (SES && SES.checkpoints) || {}, d = v1.duration || 0; $("cps").innerHTML = d ? Object.entries(cp).map(([k, t]) => `<b title="${esc(k)}" style="left:${t / d * 100}%"></b>`).join("") : ""; }
+function renderCps() { const cp = (SES && SES.checkpoints) || {}, d = v1.duration || 0; $("cps").innerHTML = d ? Object.entries(cp).map(([k, t]) => `<b title="${esc(k)}${POS_NAME[k] ? " · " + POS_NAME[k] : ""}" data-l="${esc(k)}" style="left:${t / d * 100}%"></b>`).join("") + (TRIM.open ? `<i class="trim" style="left:${TRIM.a / d * 100}%;width:${(TRIM.b - TRIM.a) / d * 100}%"></i>` : "") : ""; }
 $("chips").addEventListener("click", async e => {
   const b = e.target.closest("button"); if (!b || !SES) return;
   if (b.id === "cmpB") return toggleCompare();
   if (b.id === "presB") return togglePresent();
-  const p = b.dataset.p, cp = SES.checkpoints = SES.checkpoints || {};
+  if (b.id === "trimB") return openTrim();
+  if (b.id === "voB") return toggleVo();
+  if (b.id === "cpClr") { if (!Object.keys(SES.checkpoints || {}).length) return toast("No positions to clear"); SES.checkpoints = {}; renderChips(); await api.saveSession(SES); return toast("Positions cleared"); }
+  const p = b.dataset.p; if (!p) return; const cp = SES.checkpoints = SES.checkpoints || {};
   if (cp[p] != null && !e.shiftKey) { pause(); v1.currentTime = cp[p]; if (D.cmp && v2.src && CMP && CMP.checkpoints && CMP.checkpoints[p] != null) v2.currentTime = CMP.checkpoints[p]; return; }
-  cp[p] = +v1.currentTime.toFixed(3); renderChips(); await api.saveSession(SES); toast(p + " marked at " + fmt(cp[p]));
+  cp[p] = +v1.currentTime.toFixed(3); renderChips(); await api.saveSession(SES); toast(p + " (" + POS_NAME[p] + ") marked at " + fmt(cp[p]));
 });
 
 /* ---------- compare + present ---------- */
@@ -799,7 +807,7 @@ const newSwingBox = () => box(swingForm({}, "Upload a video for a student", "Upl
 const editSwingBox = s => box(swingForm(s, "Edit swing", "Save"), c => { $("mN").onclick = c; $("mY").onclick = async () => { Object.assign(s, { studentId: $("fS").value, title: $("fT").value, date: $("fD").value, club: $("fC").value, angle: $("fA").value }); await api.saveSession(s); c(); renderRoom(); }; });
 const KEYS = [["Play / pause", "Space"], ["Frame back / forward", "← →"], ["Slower / faster", "[ ]"], ["Select", "V"], ["Pen", "P"], ["Arrow", "A"], ["Plane line", "L"], ["Angle (3 clicks)", "G"], ["Circle", "C"], ["Box", "R"], ["Spotlight", "S"], ["Text label", "T"], ["Eraser", "E"], ["Colours", "1 to 7"], ["Perfect circle or box", "hold Shift"], ["Undo / redo", "Ctrl Z / Ctrl Shift Z"], ["Clear drawings", "X"], ["Write a note", "Enter"], ["Save the note", "Ctrl Enter"], ["Next / previous note", "J / K"], ["Zoom in / out / reset", "+ − 0"], ["Presenter mode", "F"], ["This help", "?"]];
 const helpBox = () => box(`<h2>Shortcuts and lessons on a call</h2><div class="keys">${KEYS.map(([a, k]) => `<div><span>${a}</span><kbd>${k}</kbd></div>`).join("")}</div>
-  <ol style="margin:0;padding-left:18px;font-size:14px;display:grid;gap:6px"><li>Open the Swing Room in its own window and pick the student and swing before the call.</li><li>Share that window in Zoom or Google Meet (in Zoom, tick Optimize for video clip).</li><li>Press F for presenter mode. The student sees the swing, your drawings and the note you have open.</li><li>Click a note to jump to that frame with its drawing ready. With Clear on play on, marks wipe when you play again.</li><li>Mark Address, Top and Impact once, then click them to jump. AI uses those frames when you ask it to look.</li></ol>
+  <ol style="margin:0;padding-left:18px;font-size:14px;display:grid;gap:6px"><li>Open the Swing Room in its own window and pick the student and swing before the call.</li><li>Share that window in Zoom or Google Meet (in Zoom, tick Optimize for video clip).</li><li>Press F for presenter mode. The student sees the swing, your drawings and the note you have open.</li><li>Click a note to jump to that frame with its drawing ready. With Clear on play on, marks wipe when you play again.</li><li>Mark positions P1 to P9 once (hover one to see which position it is), then click them to jump. Clear wipes them all. AI uses those frames when you ask it to look.</li></ol>
   <div class="row"><button class="btn go" id="mY">Got it</button></div>`, c => { $("mY").onclick = c; });
 
 /* ---------- keyboard ---------- */
@@ -904,6 +912,94 @@ function renderSignIn() {
       <a class="btn" style="justify-content:center;min-height:48px" href="${esc(BOOT.signup)}" target="_top">Create an account</a>
       <p class="demo" style="margin:0">Already a Jordan Young Golf student? You already have an account: choose Sign in, then "Forgot your password?" to set your password.</p>`;
 }
+/* ---------- recording: trimmed clips and voice-overs ---------- */
+function recMime() { const c = ["video/mp4;codecs=avc1,mp4a.40.2", "video/mp4", "video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"]; return window.MediaRecorder ? c.find(t => MediaRecorder.isTypeSupported(t)) || "" : ""; }
+function startRec(o) {
+  if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) throw new Error("This browser can't record video. Try Chrome or Safari on a computer.");
+  const c = document.createElement("canvas"); let W, H;
+  if (o.stage) { const w = cv.clientWidth, h = cv.clientHeight, k = Math.min(2, 1280 / Math.max(w, h)); W = Math.round(w * k / 2) * 2; H = Math.round(h * k / 2) * 2; }
+  else { const vw = v1.videoWidth, vh = v1.videoHeight, k = Math.min(1, 1280 / Math.max(vw, vh)); W = Math.round(vw * k / 2) * 2; H = Math.round(vh * k / 2) * 2; }
+  c.width = W; c.height = H; const g = c.getContext("2d"); let raf = 0;
+  const frame = () => { g.fillStyle = "#0b0b0a"; g.fillRect(0, 0, W, H); if (o.stage) { const vw = v1.videoWidth || 16, vh = v1.videoHeight || 9, k = Math.min(W / vw, H / vh); g.drawImage(v1, (W - vw * k) / 2, (H - vh * k) / 2, vw * k, vh * k); if (cv.width) g.drawImage(cv, 0, 0, W, H); } else g.drawImage(v1, 0, 0, W, H); raf = requestAnimationFrame(frame); };
+  frame();
+  const stream = c.captureStream(30); if (o.audio) o.audio.getAudioTracks().forEach(t => stream.addTrack(t));
+  const mime = recMime(), mr = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: 6e6 } : undefined), parts = [];
+  mr.ondataavailable = e => { if (e.data && e.data.size) parts.push(e.data); };
+  const done = new Promise(ok => { mr.onstop = () => { cancelAnimationFrame(raf); if (o.audio) o.audio.getTracks().forEach(t => t.stop()); ok(new Blob(parts, { type: (mr.mimeType || mime || "video/webm").split(";")[0] })); }; });
+  mr.start(250);
+  return { stop: () => { if (mr.state !== "inactive") mr.stop(); }, done };
+}
+const seekTo = t => new Promise(r => { if (Math.abs(v1.currentTime - t) < 0.001) return r(); v1.addEventListener("seeked", r, { once: true }); v1.currentTime = t; });
+async function recordRange(a, b) {
+  pause(); await seekTo(a); const r = startRec({}); v1.playbackRate = 1;
+  await new Promise(ok => { const f = () => { if (v1.currentTime >= b || v1.ended || v1.paused) ok(); else requestAnimationFrame(f); }; v1.play().then(() => requestAnimationFrame(f), ok); });
+  v1.pause(); r.stop(); v1.playbackRate = D.speed; return r.done;
+}
+
+/* trim */
+function openTrim() {
+  if (!SES || !v1.duration) return toast("Load a swing first");
+  if (REC.on) return toast("Stop the voice-over first");
+  TRIM.open = !TRIM.open; if (TRIM.open) { TRIM.a = 0; TRIM.b = v1.duration; } renderTrim();
+}
+function renderTrim() {
+  const tb = $("trimbar"); tb.classList.toggle("hide", !TRIM.open); const tbtn = $("trimB"); if (tbtn) tbtn.setAttribute("aria-pressed", TRIM.open); renderCps();
+  if (!TRIM.open) return;
+  tb.innerHTML = `<span>Trim</span><button class="btn" id="tA">Set start here</button><b>${fmt(TRIM.a)}</b><span>to</span><b>${fmt(TRIM.b)}</b><button class="btn" id="tB">Set end here</button><span class="demo">${fmt(TRIM.b - TRIM.a)} long</span><span class="spacer"></span><button class="btn" id="tP">Preview</button><button class="btn go" id="tS">Save as new clip</button><button class="btn" id="tX">Cancel</button>`;
+}
+$("trimbar").addEventListener("click", async e => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.id === "tA") { TRIM.a = Math.min(v1.currentTime, TRIM.b - 0.1); renderTrim(); }
+  if (b.id === "tB") { TRIM.b = Math.max(v1.currentTime, TRIM.a + 0.1); renderTrim(); }
+  if (b.id === "tX") { TRIM.open = false; renderTrim(); }
+  if (b.id === "tP") { pause(); await seekTo(TRIM.a); v1.playbackRate = D.speed; v1.play(); const f = () => { if (v1.paused) return; if (v1.currentTime >= TRIM.b) { v1.pause(); return; } requestAnimationFrame(f); }; requestAnimationFrame(f); }
+  if (b.id === "tS") {
+    b.disabled = true; b.textContent = "Cutting…"; const tag = SES.title;
+    try { const blob = await recordRange(TRIM.a, TRIM.b); TRIM.open = false; renderTrim(); clipBox(blob, "Trimmed · " + tag, false); }
+    catch (er) { toast(er.message); b.disabled = false; b.textContent = "Save as new clip"; }
+  }
+});
+
+/* voice-over: records what's on screen (video, drawings) with the coach's voice */
+let VO = null;
+async function toggleVo() {
+  if (!SES || !v1.duration) return toast("Load a swing first");
+  if (REC.on) { REC.on = false; clearInterval(VO.tick); $("recdot").classList.add("hide"); VO.r.stop(); pause(); renderChips(); const blob = await VO.r.done; VO = null; clipBox(blob, "Voice-over · " + SES.title, true); return; }
+  if (TRIM.open) { TRIM.open = false; renderTrim(); }
+  let mic;
+  try { mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
+  catch (er) { return box(`<h2>Microphone blocked</h2><p>The Swing Room couldn't use your microphone. Allow the microphone for this site in your browser (the icon at the left of the address bar), then try again.</p><div class="row"><button class="btn go" id="mY">OK</button></div>`, c => { $("mY").onclick = c; }); }
+  try { VO = { r: startRec({ stage: true, audio: mic }), t0: Date.now() }; }
+  catch (er) { mic.getTracks().forEach(t => t.stop()); return toast(er.message); }
+  REC.on = true; renderChips(); $("recdot").classList.remove("hide"); $("rect").textContent = "0:00";
+  VO.tick = setInterval(() => { const s = Math.floor((Date.now() - VO.t0) / 1000); $("rect").textContent = Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); if (s >= 300 && REC.on) toggleVo(); }, 500);
+  toast("Recording. Play, pause, draw and talk. Press Stop when you're done.");
+}
+
+/* save a recorded clip as a new swing for the same student */
+function clipBox(blob, title, voice) {
+  const url = URL.createObjectURL(blob), ext = /mp4/.test(blob.type) ? "mp4" : "webm", src = SES, st = stuName(src.studentId), first = st.split(/[ ,]/).filter(Boolean)[0] || st;
+  const safe = title.replace(/[^\w .-]+/g, "").replace(/\s+/g, " ").trim() || "clip";
+  box(`<h2>${voice ? "Voice-over ready" : "New clip ready"}</h2><video src="${url}" controls playsinline style="width:100%;max-height:46svh;border-radius:8px;background:#000"></video><label>Title<input id="cT" value="${esc(title)}" maxlength="110"></label><label class="tog"><input type="checkbox" id="cSend" ${voice ? "checked" : ""}> Send it to ${esc(first)} now (they get an email)</label><div class="bar hide" id="cBar"><i id="cBi"></i></div><div class="row"><button class="btn" id="mN">Discard</button><a class="btn" href="${url}" download="${esc(safe)}.${ext}">Download</a><button class="btn go" id="mY">Save to ${esc(first)}'s swings</button></div>`, c => {
+    $("mN").onclick = () => { c(); URL.revokeObjectURL(url); };
+    $("mY").onclick = async () => {
+      const t = $("cT").value.trim() || title, send = $("cSend").checked; $("mY").disabled = true; $("mY").textContent = "Saving…";
+      const s = { id: uid(), studentId: src.studentId, title: t, date: today(), club: src.club, angle: src.angle, selfRating: null, felt: "", origin: "coach", coachRating: null, checkpoints: {}, status: "new" };
+      try {
+        const f = new File([blob], safe + "." + ext, { type: blob.type || "video/webm" });
+        if (GAS) { $("cBar").classList.remove("hide"); s.fileId = await gasUpload(f, p => $("cBi").style.width = p * 100 + "%"); } else s.video = url;
+        await api.saveSession(s); if (send) await api.complete(s.id);
+        if (GAS) DB = await api.load();
+        c(); CUR.sid = s.id; renderRoom(); toast(send ? "Saved and sent to " + first : "Saved as a new swing for " + first);
+      } catch (er) { toast("Couldn't save: " + er.message); $("mY").disabled = false; $("mY").textContent = "Save to " + first + "'s swings"; }
+    };
+  });
+}
+
+/* recorded webm files report no length until scanned once; voice-overs play with sound */
+[v1, v2, sv].forEach(v => v.addEventListener("loadedmetadata", () => { if (v.duration === Infinity) { const t = v.currentTime; v.addEventListener("durationchange", () => { v.currentTime = t; }, { once: true }); v.currentTime = 1e9; } }));
+v1.addEventListener("loadedmetadata", () => { v1.muted = !(SES && /^voice-over/i.test(SES.title || "")); if (TRIM.open) { TRIM.open = false; renderTrim(); } });
+
 (async () => {
   if (GAS) {
     if (TOKEN) { try { const me = await api.whoami(); ROLE = me.role; } catch (e) { if (ROLE === "coach") ROLE = "none"; } }
