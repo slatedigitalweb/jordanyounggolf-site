@@ -394,6 +394,21 @@ function videoBlob(id, onP) {
 /* fetch the swings most likely to be opened next while the page is idle */
 let PREF = Promise.resolve();
 const prefetchVideos = ids => { if (!GAS) return; ids.filter(Boolean).forEach(id => { PREF = PREF.then(() => VBLOBS[id] ? 0 : videoBlob(id).catch(() => 0)); }); };
+
+/* a swing uploaded before videos were made smaller gets a small copy the first time the coach opens it, so it loads fast for everyone after */
+let OPTQ = Promise.resolve(); const OPTD = new Set();
+function optimizeLater(id) {
+  if (!GAS || ROLE !== "coach" || OPTD.has(id)) return; OPTD.add(id);
+  OPTQ = OPTQ.then(async () => {
+    try {
+      const b = await (await fetch(VBLOBS[id])).blob(); if (b.size < 12e6) return;
+      const small = await shrinkVideo(new File([b], "swing.mp4", { type: b.type || "video/mp4" })); if (!small) return;
+      const fileId = await gasUpload(small, () => {}, true);
+      const cur = (SES && SES.id === id) ? SES : (DB.sessions || []).find(x => x.id === id); if (!cur) return;
+      cur.fileId = fileId; await api.saveSession(cur); vput(id, small);
+    } catch (e) { console.warn("Couldn't make a smaller copy", e); }
+  });
+}
 const sw = (name, ...args) => run("swingApi", name, TOKEN, args).catch(e => { const m = String(e && e.message || e); if (/SIGNED_OUT|MUST_CHANGE/.test(m)) { ROLE = /MUST/.test(m) ? "change" : "none"; route(); } throw new Error(m.replace(/^(Exception|Error):\s*/, "")); });
 const api = GAS ? {
   whoami: () => sw("whoami"),
@@ -406,7 +421,7 @@ const api = GAS ? {
   email: id => sw("emailNotes", id),
   complete: id => sw("complete", id),
   setPaid: (ids, paid) => sw("setPaid", ids, paid),
-  videoSrc: async s => s.fileId ? videoBlob(s.id, p => { const nv = $("nv"); if (nv && !nv.classList.contains("hide")) nv.textContent = "Loading swing… " + p + "%"; }) : "",
+  videoSrc: async s => s.fileId ? videoBlob(s.id, p => { const nv = $("nv"); if (nv && !nv.classList.contains("hide")) nv.textContent = "Loading swing… " + p + "%"; }).then(u => { optimizeLater(s.id); return u; }) : "",
   analyze: (s, frames, meta) => sw("analyze", s.id, frames, meta),
   studentLoad: () => sw("studentLoad"),
   studentSubmit: (meta, file, onP) => gasUpload(file, onP).then(fileId => sw("studentSubmit", { ...meta, fileId }))
@@ -430,8 +445,56 @@ const api = GAS ? {
 };
 
 // Apps Script upload: resumable straight to Drive; small files fall back to base64 through the server
-async function gasUpload(file, onP) {
-  try {
+/* ---------- make big phone videos small before upload (keeps every frame, slow-motion too) ---------- */
+const SHRINK_LIBS = ["https://cdn.jsdelivr.net/npm/mp4box@0.5.3/dist/mp4box.all.min.js", "https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.2/build/mp4-muxer.js"];
+const loadJs = u => new Promise((ok, no) => { if (document.querySelector(`script[src="${u}"]`) && (window.MP4Box || window.Mp4Muxer)) return ok(); const s = document.createElement("script"); s.src = u; s.onload = ok; s.onerror = () => no(new Error("Couldn't load " + u)); document.head.appendChild(s); });
+async function shrinkVideo(file, onP) {
+  if (!window.VideoDecoder || !window.VideoEncoder || !window.OffscreenCanvas || file.size < 6e6) return null;
+  if (!/mp4|quicktime|mov|m4v/i.test(file.type + " " + file.name)) return null;
+  if (!window.MP4Box) await loadJs(SHRINK_LIBS[0]); if (!window.Mp4Muxer) await loadJs(SHRINK_LIBS[1]);
+  const mp4 = MP4Box.createFile(), samples = [];
+  const info = await new Promise(async (ok, no) => { mp4.onReady = ok; mp4.onError = e => no(new Error(String(e))); const buf = await file.arrayBuffer(); buf.fileStart = 0; mp4.appendBuffer(buf); mp4.flush(); });
+  const tr = info.videoTracks && info.videoTracks[0]; if (!tr) return null;
+  const trak = mp4.getTrackById(tr.id); let desc;
+  for (const e of trak.mdia.minf.stbl.stsd.entries) { const b = e.avcC || e.hvcC || e.vpcC || e.av1C; if (b) { const ds = new DataStream(undefined, 0, DataStream.BIG_ENDIAN); b.write(ds); desc = new Uint8Array(ds.buffer, 8); break; } }
+  mp4.onSamples = (id, u, ss) => { for (const s of ss) samples.push(s); };
+  mp4.setExtractionOptions(tr.id, null, { nbSamples: 1e9 }); mp4.start(); mp4.flush();
+  if (!samples.length) return null;
+  const dc = { codec: tr.codec.startsWith("vp08") ? "vp8" : tr.codec, codedWidth: tr.video.width, codedHeight: tr.video.height, description: desc };
+  if (!(await VideoDecoder.isConfigSupported(dc)).supported) return null;
+  const m = tr.matrix || [65536, 0, 0, 0, 65536, 0], rot = ((Math.round(Math.atan2(m[1], m[0]) * 180 / Math.PI) % 360) + 360) % 360;
+  const sw0 = tr.video.width, sh0 = tr.video.height, side = rot === 90 || rot === 270, vw = side ? sh0 : sw0, vh = side ? sw0 : sh0;
+  const k = Math.min(1, 1280 / Math.max(vw, vh)), W = Math.round(vw * k / 2) * 2, H = Math.round(vh * k / 2) * 2;
+  const durS = samples.reduce((a, s) => Math.max(a, (s.cts + s.duration) / s.timescale), 0) || 1, fps = Math.min(240, Math.max(1, samples.length / durS));
+  const rate = Math.round(Math.min(10e6, 2.5e6 * Math.max(1, fps / 30) ** 0.6));
+  let ec = null;
+  for (const codec of ["avc1.640034", "avc1.4d0034", "avc1.42003e"]) { const c = { codec, width: W, height: H, bitrate: rate, framerate: Math.round(fps), avc: { format: "avc" }, latencyMode: "quality" }; try { if ((await VideoEncoder.isConfigSupported(c)).supported) { ec = c; break; } } catch (e) {} }
+  if (!ec) return null;
+  const muxer = new Mp4Muxer.Muxer({ target: new Mp4Muxer.ArrayBufferTarget(), video: { codec: "avc", width: W, height: H, frameRate: Math.round(fps) }, fastStart: "in-memory", firstTimestampBehavior: "offset" });
+  let err = null, outN = 0, inN = 0;
+  const enc = new VideoEncoder({ output: (c, meta) => muxer.addVideoChunk(c, meta), error: e => err = e }); enc.configure(ec);
+  const cv2 = new OffscreenCanvas(W, H), g = cv2.getContext("2d");
+  const dec = new VideoDecoder({ error: e => err = e, output: f => {
+    try { g.save(); g.translate(W / 2, H / 2); g.rotate(rot * Math.PI / 180); const dw = side ? H : W, dh = side ? W : H; g.drawImage(f, -dw / 2, -dh / 2, dw, dh); g.restore();
+      const vf = new VideoFrame(cv2, { timestamp: f.timestamp, duration: f.duration || undefined }); enc.encode(vf, { keyFrame: outN % Math.max(30, Math.round(fps)) === 0 }); vf.close(); outN++; if (onP) onP(outN / samples.length); }
+    finally { f.close(); } } });
+  dec.configure(dc);
+  const wait = () => new Promise(r => setTimeout(r, 4));
+  for (const s of samples) {
+    if (err) throw err;
+    while (dec.decodeQueueSize > 12 || enc.encodeQueueSize > 12) await wait();
+    dec.decode(new EncodedVideoChunk({ type: s.is_sync ? "key" : "delta", timestamp: Math.round(s.cts * 1e6 / s.timescale), duration: Math.round(s.duration * 1e6 / s.timescale), data: s.data })); inN++;
+  }
+  await dec.flush(); await enc.flush(); if (err) throw err; dec.close(); enc.close(); muxer.finalize();
+  const out = new File([muxer.target.buffer], file.name.replace(/\.[^.]+$/, "") + ".mp4", { type: "video/mp4" });
+  return out.size < file.size * 0.85 ? out : null;
+}
+async function smallerVideo(file, onP) {
+  try { const t = Date.now(), r = await Promise.race([shrinkVideo(file, onP), new Promise(ok => setTimeout(() => ok(null), 120000))]); return r || file; }
+  catch (e) { console.warn("Video kept at full size:", e); return file; }
+}
+
+async function gasUpload(file, onP, keep) { const P = onP || (() => {}); if (!keep) { const f2 = await smallerVideo(file, p => P(p * 0.5)); if (f2 !== file) { file = f2; onP = p => P(0.5 + p * 0.5); } } onP = onP || P; try {
     const url = await sw("startUpload", file.name, file.type || "video/mp4", file.size, location.origin);
     return await new Promise((ok, no) => {
       const x = new XMLHttpRequest(); x.open("PUT", url); x.upload.onprogress = e => e.lengthComputable && onP(e.loaded / e.total);
